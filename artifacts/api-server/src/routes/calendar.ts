@@ -61,7 +61,12 @@ router.get("/", requireAuth, async (req: AuthRequest, res) => {
         status: appt.status,
         disposition: appt.disposition,
         color: getEventColor(appt.status, appt.disposition),
+        contact_id: appt.contact_id,
         contact_name: contact?.name || "Unknown",
+        contact: contact ? {
+          id: contact.id, name: contact.name, address: contact.address,
+          phone: contact.phone, email: contact.email, images: contact.images || [],
+        } : null,
         closer_name: closer?.name || null,
         setter_name: setter?.name || null,
       };

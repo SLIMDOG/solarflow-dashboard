@@ -1,0 +1,151 @@
+Update the existing SolarFlow CRM application. Do NOT rebuild the app. Preserve all current UI, styling, and architecture. Only implement the following functional upgrades and fixes.
+
+--------------------------------------------------
+
+1. COMMAND CENTER INTERACTIVITY
+
+Make all KPI cards on the dashboard clickable:
+- Total Appointments
+- Completed
+- Sales
+- Close Rate
+- Sit Rate
+- Canceled
+
+When clicked:
+- Open a modal or navigate to a filtered page
+- Show relevant data tied to that metric
+
+Examples:
+- "Total Appointments" → show all appointments
+- "Completed" → filter appointments where status = completed
+- "Sales" → filter where disposition = sale
+
+UI REQUIREMENTS:
+- Use glassmorphism modal design
+- Smooth animation on open/close
+- Maintain dark theme
+
+--------------------------------------------------
+
+2. ROLE-BASED APPOINTMENT VISIBILITY
+
+Fix appointment visibility logic:
+
+Backend logic:
+- If user role = "closer":
+  → ONLY return appointments where assigned_closer_id = current user id
+
+- If user role = "manager" or "team_lead":
+  → return all appointments for their team
+
+- If user role = "setter":
+  → return only appointments they created
+
+Ensure this applies to:
+- Appointments page
+- Calendar
+- Dashboard metrics
+
+--------------------------------------------------
+
+3. CALENDAR EVENT CLICK FUNCTIONALITY
+
+Enable clicking on calendar appointments.
+
+When an event is clicked:
+- Open a modal displaying:
+  - Contact name
+  - Address
+  - Phone
+  - Email
+  - Uploaded images
+  - Appointment time
+  - Assigned closer
+  - Status + disposition
+
+Add:
+- “View Full Contact” button
+- “Update Disposition” button (for closers only)
+
+Ensure:
+- Modal matches glassmorphism UI
+- No page reloads
+
+--------------------------------------------------
+
+4. CANVASSING MAP FUNCTIONALITY (MAJOR FEATURE)
+
+Enhance the existing map using Leaflet:
+
+A. CLICK INTERACTION
+- Allow users to click anywhere on the map
+- Capture latitude and longitude
+
+B. REVERSE GEOCODING
+- Convert coordinates into an address using OpenStreetMap Nominatim API
+
+C. PROPERTY DATA PANEL
+When clicking a location:
+- Open a side panel or modal showing:
+  - Address
+  - Placeholder homeowner name (if not available)
+  - Property type (default unknown)
+
+D. DISPOSITION TAGGING
+Allow setters to mark property as:
+- Not Home
+- Come Back
+- Not Interested
+- Ignored
+- Interested
+
+Save:
+- Coordinates
+- Address
+- Disposition
+- Timestamp
+- User ID
+
+E. VISUAL FEEDBACK
+- Add markers to map
+- Color code markers by disposition:
+  - Not Home → Yellow
+  - Interested → Green
+  - Not Interested → Red
+  - Come Back → Orange
+
+F. DATA STORAGE
+Create a new table:
+"canvassing_logs":
+- id
+- user_id
+- lat
+- lng
+- address
+- disposition
+- notes
+- created_at
+
+--------------------------------------------------
+
+5. GENERAL IMPROVEMENTS
+
+- Ensure all new interactions are smooth and fast
+- Maintain consistent color system across:
+  - Calendar
+  - Status tags
+  - Map markers
+
+- Do NOT break any existing features
+- Keep UI consistent with current glassmorphism design
+
+--------------------------------------------------
+
+PRIORITY:
+1. Fix role-based filtering
+2. Enable calendar interaction
+3. Add dashboard drill-down
+4. Fully implement map functionality
+
+This should feel like a production-ready CRM, not a prototype.
