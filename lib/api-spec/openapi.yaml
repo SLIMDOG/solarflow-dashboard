@@ -1,22 +1,39 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: SolarFlow CRM API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: users
+    description: User management
+  - name: contacts
+    description: Contact/lead management
+  - name: appointments
+    description: Appointment scheduling
+  - name: availability
+    description: Closer availability
+  - name: calendar
+    description: Calendar data
+  - name: map
+    description: Canvassing map
+  - name: dashboard
+    description: Dashboard data
+  - name: uploads
+    description: File uploads
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,7 +41,662 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List all users
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+        - name: team_type
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Create a new user
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserRequest"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{id}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get user by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    patch:
+      operationId: updateUser
+      tags: [users]
+      summary: Update user
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserRequest"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /contacts:
+    get:
+      operationId: listContacts
+      tags: [contacts]
+      summary: List contacts
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: disposition
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of contacts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactsListResponse"
+    post:
+      operationId: createContact
+      tags: [contacts]
+      summary: Create a new contact
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateContactRequest"
+      responses:
+        "201":
+          description: Contact created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contact"
+
+  /contacts/{id}:
+    get:
+      operationId: getContact
+      tags: [contacts]
+      summary: Get contact by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Contact
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contact"
+    patch:
+      operationId: updateContact
+      tags: [contacts]
+      summary: Update contact
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateContactRequest"
+      responses:
+        "200":
+          description: Updated contact
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contact"
+    delete:
+      operationId: deleteContact
+      tags: [contacts]
+      summary: Delete contact
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /appointments:
+    get:
+      operationId: listAppointments
+      tags: [appointments]
+      summary: List appointments
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: date_from
+          in: query
+          schema:
+            type: string
+        - name: date_to
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: closer_id
+          in: query
+          schema:
+            type: integer
+        - name: setter_id
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of appointments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Appointment"
+    post:
+      operationId: createAppointment
+      tags: [appointments]
+      summary: Create appointment (setter only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAppointmentRequest"
+      responses:
+        "201":
+          description: Appointment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+
+  /appointments/{id}:
+    get:
+      operationId: getAppointment
+      tags: [appointments]
+      summary: Get appointment by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Appointment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+    patch:
+      operationId: updateAppointment
+      tags: [appointments]
+      summary: Update appointment
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAppointmentRequest"
+      responses:
+        "200":
+          description: Updated appointment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+
+  /appointments/{id}/check-in:
+    post:
+      operationId: checkInAppointment
+      tags: [appointments]
+      summary: Check in to appointment (closer with geolocation)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckInRequest"
+      responses:
+        "200":
+          description: Checked in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+
+  /appointments/{id}/swap:
+    post:
+      operationId: swapAppointment
+      tags: [appointments]
+      summary: Swap appointment with another closer
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SwapAppointmentRequest"
+      responses:
+        "200":
+          description: Appointment swapped
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+
+  /appointments/{id}/return-to-pool:
+    post:
+      operationId: returnAppointmentToPool
+      tags: [appointments]
+      summary: Return appointment to round robin pool
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Appointment returned to pool
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+
+  /availability:
+    get:
+      operationId: listAvailability
+      tags: [availability]
+      summary: Get available time slots for a date
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Available slots
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AvailabilityResponse"
+
+  /availability/my:
+    get:
+      operationId: getMyAvailability
+      tags: [availability]
+      summary: Get current closer's availability settings
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: My availability
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloserAvailability"
+    put:
+      operationId: updateMyAvailability
+      tags: [availability]
+      summary: Update current closer's availability settings
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAvailabilityRequest"
+      responses:
+        "200":
+          description: Updated availability
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloserAvailability"
+
+  /calendar:
+    get:
+      operationId: getCalendar
+      tags: [calendar]
+      summary: Get calendar events
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: start
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: end
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Calendar events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CalendarEvent"
+
+  /map/pins:
+    get:
+      operationId: listMapPins
+      tags: [map]
+      summary: Get all map pins
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: lat_min
+          in: query
+          schema:
+            type: number
+        - name: lat_max
+          in: query
+          schema:
+            type: number
+        - name: lng_min
+          in: query
+          schema:
+            type: number
+        - name: lng_max
+          in: query
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Map pins
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MapPin"
+    post:
+      operationId: createMapPin
+      tags: [map]
+      summary: Create or update a map pin
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMapPinRequest"
+      responses:
+        "201":
+          description: Map pin created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MapPin"
+
+  /map/pins/{id}:
+    patch:
+      operationId: updateMapPin
+      tags: [map]
+      summary: Update a map pin status
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMapPinRequest"
+      responses:
+        "200":
+          description: Updated map pin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MapPin"
+
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: Get dashboard KPI stats
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [today, week, month]
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /dashboard/standings:
+    get:
+      operationId: getStandings
+      tags: [dashboard]
+      summary: Get team standings
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [today, week, month]
+      responses:
+        "200":
+          description: Standings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StandingsResponse"
+
+  /dashboard/activity:
+    get:
+      operationId: getActivityFeed
+      tags: [dashboard]
+      summary: Get activity feed
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Activity feed
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
     HealthStatus:
       type: object
@@ -34,3 +706,641 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required:
+        - error
+
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+      required:
+        - token
+        - user
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [setter, closer, team_lead, manager]
+        team_type:
+          type: string
+          enum: [setter_team, closer_team]
+          nullable: true
+        manager_id:
+          type: integer
+          nullable: true
+        created_at:
+          type: string
+      required:
+        - id
+        - name
+        - email
+        - role
+        - created_at
+
+    CreateUserRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        role:
+          type: string
+          enum: [setter, closer, team_lead, manager]
+        team_type:
+          type: string
+          enum: [setter_team, closer_team]
+          nullable: true
+        manager_id:
+          type: integer
+          nullable: true
+      required:
+        - name
+        - email
+        - password
+        - role
+
+    UpdateUserRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [setter, closer, team_lead, manager]
+        team_type:
+          type: string
+          enum: [setter_team, closer_team]
+          nullable: true
+        manager_id:
+          type: integer
+          nullable: true
+
+    Contact:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        address:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        homeowner_name:
+          type: string
+          nullable: true
+        average_bill:
+          type: number
+          nullable: true
+        roof_material:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        images:
+          type: array
+          items:
+            type: string
+        disposition:
+          type: string
+          nullable: true
+        latitude:
+          type: number
+          nullable: true
+        longitude:
+          type: number
+          nullable: true
+        created_by:
+          type: integer
+          nullable: true
+        created_at:
+          type: string
+      required:
+        - id
+        - name
+        - address
+        - images
+        - created_at
+
+    ContactsListResponse:
+      type: object
+      properties:
+        contacts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Contact"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required:
+        - contacts
+        - total
+        - page
+        - limit
+
+    CreateContactRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        homeowner_name:
+          type: string
+          nullable: true
+        average_bill:
+          type: number
+          nullable: true
+        roof_material:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        images:
+          type: array
+          items:
+            type: string
+        disposition:
+          type: string
+          nullable: true
+        latitude:
+          type: number
+          nullable: true
+        longitude:
+          type: number
+          nullable: true
+      required:
+        - name
+        - address
+
+    UpdateContactRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        homeowner_name:
+          type: string
+          nullable: true
+        average_bill:
+          type: number
+          nullable: true
+        roof_material:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        images:
+          type: array
+          items:
+            type: string
+        disposition:
+          type: string
+          nullable: true
+        latitude:
+          type: number
+          nullable: true
+        longitude:
+          type: number
+          nullable: true
+
+    Appointment:
+      type: object
+      properties:
+        id:
+          type: integer
+        contact_id:
+          type: integer
+        assigned_closer_id:
+          type: integer
+          nullable: true
+        created_by_setter_id:
+          type: integer
+        date:
+          type: string
+        time_slot:
+          type: string
+        status:
+          type: string
+          enum: [new, confirmed, completed, canceled]
+        disposition:
+          type: string
+          nullable: true
+          enum: [sale, no_sale, follow_up, not_home, null]
+        check_in_status:
+          type: boolean
+        check_in_time:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        contact:
+          $ref: "#/components/schemas/Contact"
+          nullable: true
+        closer:
+          $ref: "#/components/schemas/User"
+          nullable: true
+        setter:
+          $ref: "#/components/schemas/User"
+          nullable: true
+        created_at:
+          type: string
+      required:
+        - id
+        - contact_id
+        - created_by_setter_id
+        - date
+        - time_slot
+        - status
+        - check_in_status
+        - created_at
+
+    CreateAppointmentRequest:
+      type: object
+      properties:
+        contact_id:
+          type: integer
+        date:
+          type: string
+        time_slot:
+          type: string
+        notes:
+          type: string
+          nullable: true
+      required:
+        - contact_id
+        - date
+        - time_slot
+
+    UpdateAppointmentRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [new, confirmed, completed, canceled]
+        disposition:
+          type: string
+          nullable: true
+          enum: [sale, no_sale, follow_up, not_home, null]
+        notes:
+          type: string
+          nullable: true
+        assigned_closer_id:
+          type: integer
+          nullable: true
+
+    CheckInRequest:
+      type: object
+      properties:
+        latitude:
+          type: number
+        longitude:
+          type: number
+      required:
+        - latitude
+        - longitude
+
+    SwapAppointmentRequest:
+      type: object
+      properties:
+        target_closer_id:
+          type: integer
+      required:
+        - target_closer_id
+
+    CloserAvailability:
+      type: object
+      properties:
+        id:
+          type: integer
+        closer_id:
+          type: integer
+        working_days:
+          type: array
+          items:
+            type: integer
+        available_slots:
+          type: array
+          items:
+            type: string
+        updated_at:
+          type: string
+      required:
+        - id
+        - closer_id
+        - working_days
+        - available_slots
+        - updated_at
+
+    UpdateAvailabilityRequest:
+      type: object
+      properties:
+        working_days:
+          type: array
+          items:
+            type: integer
+        available_slots:
+          type: array
+          items:
+            type: string
+      required:
+        - working_days
+        - available_slots
+
+    AvailabilityResponse:
+      type: object
+      properties:
+        date:
+          type: string
+        slots:
+          type: array
+          items:
+            $ref: "#/components/schemas/SlotAvailability"
+      required:
+        - date
+        - slots
+
+    SlotAvailability:
+      type: object
+      properties:
+        time_slot:
+          type: string
+        available:
+          type: boolean
+        closer_count:
+          type: integer
+      required:
+        - time_slot
+        - available
+        - closer_count
+
+    CalendarEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+        appointment_id:
+          type: integer
+        title:
+          type: string
+        date:
+          type: string
+        time_slot:
+          type: string
+        status:
+          type: string
+        disposition:
+          type: string
+          nullable: true
+        color:
+          type: string
+        contact_name:
+          type: string
+        closer_name:
+          type: string
+          nullable: true
+        setter_name:
+          type: string
+          nullable: true
+      required:
+        - id
+        - appointment_id
+        - title
+        - date
+        - time_slot
+        - status
+        - color
+        - contact_name
+
+    MapPin:
+      type: object
+      properties:
+        id:
+          type: integer
+        latitude:
+          type: number
+        longitude:
+          type: number
+        address:
+          type: string
+          nullable: true
+        homeowner_name:
+          type: string
+          nullable: true
+        property_type:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [not_home, come_back, not_interested, ignored, interested, none]
+        notes:
+          type: string
+          nullable: true
+        created_by:
+          type: integer
+        updated_at:
+          type: string
+      required:
+        - id
+        - latitude
+        - longitude
+        - status
+        - created_by
+        - updated_at
+
+    CreateMapPinRequest:
+      type: object
+      properties:
+        latitude:
+          type: number
+        longitude:
+          type: number
+        address:
+          type: string
+          nullable: true
+        homeowner_name:
+          type: string
+          nullable: true
+        property_type:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [not_home, come_back, not_interested, ignored, interested, none]
+        notes:
+          type: string
+          nullable: true
+      required:
+        - latitude
+        - longitude
+        - status
+
+    UpdateMapPinRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [not_home, come_back, not_interested, ignored, interested, none]
+        notes:
+          type: string
+          nullable: true
+        homeowner_name:
+          type: string
+          nullable: true
+
+    DashboardStats:
+      type: object
+      properties:
+        total_appointments:
+          type: integer
+        completed_appointments:
+          type: integer
+        sales:
+          type: integer
+        close_rate:
+          type: number
+        sit_rate:
+          type: number
+        new_appointments:
+          type: integer
+        canceled_appointments:
+          type: integer
+        period:
+          type: string
+      required:
+        - total_appointments
+        - completed_appointments
+        - sales
+        - close_rate
+        - sit_rate
+        - new_appointments
+        - canceled_appointments
+        - period
+
+    StandingsResponse:
+      type: object
+      properties:
+        closers:
+          type: array
+          items:
+            $ref: "#/components/schemas/StandingEntry"
+        setters:
+          type: array
+          items:
+            $ref: "#/components/schemas/StandingEntry"
+      required:
+        - closers
+        - setters
+
+    StandingEntry:
+      type: object
+      properties:
+        user_id:
+          type: integer
+        user_name:
+          type: string
+        role:
+          type: string
+        total:
+          type: integer
+        sales:
+          type: integer
+        close_rate:
+          type: number
+        sit_rate:
+          type: number
+        rank:
+          type: integer
+      required:
+        - user_id
+        - user_name
+        - role
+        - total
+        - sales
+        - close_rate
+        - sit_rate
+        - rank
+
+    ActivityItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        message:
+          type: string
+        user_name:
+          type: string
+        user_role:
+          type: string
+        timestamp:
+          type: string
+        metadata:
+          type: object
+          nullable: true
+      required:
+        - id
+        - type
+        - message
+        - user_name
+        - user_role
+        - timestamp

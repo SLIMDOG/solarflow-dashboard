@@ -1,8 +1,24 @@
-import { Router, type IRouter } from "express";
-import healthRouter from "./health";
+import { Router } from "express";
+import healthRouter from "./health.js";
+import authRouter from "./auth.js";
+import usersRouter from "./users.js";
+import contactsRouter from "./contacts.js";
+import appointmentsRouter from "./appointments.js";
+import availabilityRouter from "./availability.js";
+import calendarRouter from "./calendar.js";
+import mapRouter from "./map.js";
+import dashboardRouter from "./dashboard.js";
 
-const router: IRouter = Router();
+const router = Router();
 
 router.use(healthRouter);
+router.use("/auth", authRouter);
+router.use("/users", usersRouter);
+router.use("/contacts", contactsRouter);
+router.use("/appointments", appointmentsRouter);
+router.use("/availability", availabilityRouter);
+router.use("/calendar", calendarRouter);
+router.use("/map", mapRouter);
+router.use("/dashboard", dashboardRouter);
 
 export default router;

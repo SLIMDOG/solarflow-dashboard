@@ -1,0 +1,25 @@
+import { pgTable, serial, integer, text, date, boolean, timestamp, pgEnum } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod/v4";
+
+export const appointmentStatusEnum = pgEnum("appointment_status", ["new", "confirmed", "completed", "canceled"]);
+export const dispositionEnum = pgEnum("disposition", ["sale", "no_sale", "follow_up", "not_home"]);
+
+export const appointmentsTable = pgTable("appointments", {
+  id: serial("id").primaryKey(),
+  contact_id: integer("contact_id").notNull(),
+  assigned_closer_id: integer("assigned_closer_id"),
+  created_by_setter_id: integer("created_by_setter_id").notNull(),
+  date: date("date").notNull(),
+  time_slot: text("time_slot").notNull(),
+  status: appointmentStatusEnum("status").notNull().default("new"),
+  disposition: dispositionEnum("disposition"),
+  check_in_status: boolean("check_in_status").notNull().default(false),
+  check_in_time: timestamp("check_in_time"),
+  notes: text("notes"),
+  created_at: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertAppointmentSchema = createInsertSchema(appointmentsTable).omit({ id: true, created_at: true, check_in_status: true, check_in_time: true });
+export type InsertAppointment = z.infer<typeof insertAppointmentSchema>;
+export type Appointment = typeof appointmentsTable.$inferSelect;

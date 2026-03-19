@@ -1,0 +1,20 @@
+packages:
+  "recharts": "Dashboard charts and data visualization"
+  "date-fns": "Date formatting and manipulation"
+  "react-big-calendar": "Full feature interactive calendar"
+  "leaflet": "Core map library"
+  "react-leaflet": "React components for Leaflet maps"
+  "@types/leaflet": "Types for Leaflet"
+  "framer-motion": "Smooth animations and page transitions"
+
+images:
+  - path: "artifacts/solarflow-crm/public/images/hero-bg.png"
+    description: "Deep dark navy abstract background with soft glowing cyan and purple frosted glass orbs, highly professional tech aesthetic"
+    aspect_ratio: "16:9"
+  - path: "artifacts/solarflow-crm/public/images/logo.png"
+    description: "Minimalist glowing solar panel icon in cyan and indigo on transparent background, sleek tech startup vibe"
+    aspect_ratio: "1:1"
+
+notes:
+  - Added global fetch interceptor in main.tsx/App.tsx to automatically attach the sf_token from localStorage to all /api requests, as the standard custom-fetch might not be easily modifiable.
+  - react-big-calendar requires some custom styling to fit the dark theme perfectly.
