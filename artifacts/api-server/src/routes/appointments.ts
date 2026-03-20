@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { appointmentsTable, contactsTable, usersTable, closerAvailabilityTable } from "@workspace/db";
-import { eq, and, gte, lte, isNull } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { requireAuth, requireRole, AuthRequest } from "../lib/auth.js";
 import { logActivity } from "../lib/activity.js";
 
@@ -13,11 +13,22 @@ const VALID_SLOTS = [
   "5:00 PM", "6:00 PM", "7:00 PM"
 ];
 
+async function isCloserBlockedAtSlot(closerId: number, date: string, timeSlot: string): Promise<boolean> {
+  const blocked = await db.select().from(appointmentsTable)
+    .where(and(
+      eq(appointmentsTable.assigned_closer_id, closerId),
+      eq(appointmentsTable.date, date),
+      eq(appointmentsTable.time_slot, timeSlot),
+      eq(appointmentsTable.appointment_type as any, "blocked")
+    ));
+  return blocked.length > 0;
+}
+
 async function getNextCloserRoundRobin(date: string, timeSlot: string, excludeCloserId?: number): Promise<number | null> {
   const allClosers = await db.select().from(usersTable).where(eq(usersTable.role, "closer"));
   if (allClosers.length === 0) return null;
 
-  const dateObj = new Date(date);
+  const dateObj = new Date(date + "T12:00:00");
   const dayOfWeek = dateObj.getDay();
 
   const availabilities = await db.select().from(closerAvailabilityTable);
@@ -34,11 +45,16 @@ async function getNextCloserRoundRobin(date: string, timeSlot: string, excludeCl
     const avail = availMap.get(closer.id);
     if (!avail) return true;
 
-    const workingDays: number[] = (avail.working_days as number[]) || [1, 2, 3, 4, 5];
-    if (!workingDays.includes(dayOfWeek)) return false;
-
-    const availableSlots: string[] = (avail.available_slots as string[]) || VALID_SLOTS;
-    if (!availableSlots.includes(timeSlot)) return false;
+    const daySlots: Record<string, string[]> | null = (avail as any).day_slots || null;
+    if (daySlots) {
+      const slotsForDay: string[] = daySlots[String(dayOfWeek)] || [];
+      if (!slotsForDay.includes(timeSlot)) return false;
+    } else {
+      const workingDays: number[] = (avail.working_days as number[]) || [1, 2, 3, 4, 5];
+      if (!workingDays.includes(dayOfWeek)) return false;
+      const availableSlots: string[] = (avail.available_slots as string[]) || VALID_SLOTS;
+      if (!availableSlots.includes(timeSlot)) return false;
+    }
 
     return true;
   });
@@ -80,6 +96,7 @@ async function formatAppointment(appt: typeof appointmentsTable.$inferSelect) {
     check_in_status: appt.check_in_status,
     check_in_time: appt.check_in_time?.toISOString() || null,
     notes: appt.notes,
+    appointment_type: (appt as any).appointment_type || "standard",
     created_at: appt.created_at.toISOString(),
     contact: contact ? {
       id: contact.id, name: contact.name, address: contact.address,
@@ -143,7 +160,6 @@ router.post("/", requireAuth, async (req: AuthRequest, res) => {
   }
 
   try {
-    // Closers creating self-gen leads assign to themselves, bypassing round-robin
     let closerId: number | null = null;
     if (self_assign && user.role === "closer") {
       closerId = user.id;
@@ -159,10 +175,83 @@ router.post("/", requireAuth, async (req: AuthRequest, res) => {
       time_slot,
       status: "new",
       notes: notes || null,
-    }).returning();
+    } as any).returning();
 
     await logActivity(user.id, "appointment_created", `New appointment scheduled for ${date} at ${time_slot}`, { appointment_id: appt.id });
     res.status(201).json(await formatAppointment(appt));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+});
+
+router.post("/blocked", requireAuth, requireRole("closer", "team_lead", "manager"), async (req: AuthRequest, res) => {
+  const user = req.user!;
+  const { dates, time_slots, notes } = req.body;
+
+  if (!dates || !Array.isArray(dates) || dates.length === 0) {
+    res.status(400).json({ error: "Bad Request", message: "dates array required" });
+    return;
+  }
+  if (!time_slots || !Array.isArray(time_slots) || time_slots.length === 0) {
+    res.status(400).json({ error: "Bad Request", message: "time_slots array required" });
+    return;
+  }
+
+  const invalidSlots = time_slots.filter(s => !VALID_SLOTS.includes(s));
+  if (invalidSlots.length > 0) {
+    res.status(400).json({ error: "Bad Request", message: `Invalid time slots: ${invalidSlots.join(", ")}` });
+    return;
+  }
+
+  try {
+    const created = [];
+    for (const date of dates) {
+      for (const slot of time_slots) {
+        const existing = await db.select().from(appointmentsTable).where(and(
+          eq(appointmentsTable.assigned_closer_id, user.id),
+          eq(appointmentsTable.date, date),
+          eq(appointmentsTable.time_slot, slot),
+          eq(appointmentsTable.appointment_type as any, "blocked")
+        ));
+        if (existing.length > 0) continue;
+
+        const [appt] = await db.insert(appointmentsTable).values({
+          contact_id: null,
+          created_by_setter_id: null,
+          assigned_closer_id: user.id,
+          date,
+          time_slot: slot,
+          status: "confirmed",
+          appointment_type: "blocked",
+          notes: notes || "Time off",
+        } as any).returning();
+        created.push(appt);
+      }
+    }
+
+    await logActivity(user.id, "time_blocked", `Blocked ${created.length} time slots`, {});
+    res.status(201).json({ created: created.length, appointments: created });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+});
+
+router.delete("/blocked/:id", requireAuth, requireRole("closer", "team_lead", "manager"), async (req: AuthRequest, res) => {
+  const id = parseInt(req.params.id);
+  try {
+    const [appt] = await db.select().from(appointmentsTable).where(eq(appointmentsTable.id, id));
+    if (!appt || (appt as any).appointment_type !== "blocked") {
+      res.status(404).json({ error: "Not Found" });
+      return;
+    }
+    if (appt.assigned_closer_id !== req.user!.id && !["manager", "team_lead"].includes(req.user!.role)) {
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+    await db.delete(appointmentsTable).where(eq(appointmentsTable.id, id));
+    res.json({ success: true });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Internal Server Error" });
@@ -199,7 +288,7 @@ router.patch("/:id", requireAuth, async (req: AuthRequest, res) => {
       res.status(404).json({ error: "Not Found" });
       return;
     }
-    await logActivity(req.user!.id, "appointment_updated", `Appointment ${id} updated: ${status || disposition || ''}`, { appointment_id: id });
+    await logActivity(req.user!.id, "appointment_updated", `Appointment ${id} updated`, { appointment_id: id });
     res.json(await formatAppointment(appt));
   } catch (err) {
     console.error(err);
@@ -220,6 +309,11 @@ router.post("/:id/check-in", requireAuth, async (req: AuthRequest, res) => {
     const [appt] = await db.select().from(appointmentsTable).where(eq(appointmentsTable.id, id));
     if (!appt) {
       res.status(404).json({ error: "Not Found" });
+      return;
+    }
+
+    if (!appt.contact_id) {
+      res.status(400).json({ error: "Bad Request", message: "Cannot check in to a blocked slot." });
       return;
     }
 

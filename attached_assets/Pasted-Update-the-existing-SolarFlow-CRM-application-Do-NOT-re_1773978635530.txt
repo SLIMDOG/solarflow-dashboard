@@ -1,0 +1,217 @@
+Update the existing SolarFlow CRM application. Do NOT rebuild the app. Preserve all current UI, styling (glassmorphism), and architecture. Apply the following feature upgrades and improvements.
+
+---
+
+1. GEOLOCATE ADDRESS (LEAD CREATION)
+
+Enhance the “Create New Lead” form:
+
+- Add a “Use Current Location” button
+- When clicked:
+  - Use browser geolocation API to get user coordinates
+  - Reverse geocode coordinates into a full address (use OpenStreetMap Nominatim or Google Maps API)
+  - Auto-fill the address field
+
+Ensure:
+
+- User can still manually edit the address
+- Handle permission denial gracefully
+
+---
+
+2. CLICKABLE ADDRESS (MAP INTEGRATION)
+
+On the Lead/Contact card:
+
+- Make the address clickable
+- When clicked:
+  - Show options:
+    - “Open in Apple Maps”
+    - “Open in Google Maps”
+
+Implementation:
+
+- Use device detection OR show both options
+- Apple Maps → maps:// link
+- Google Maps → https://maps.google.com/?q=address
+
+---
+
+3. CONTACT CARD QUICK ACTION BUTTONS
+
+Under the lead’s name, add 3 circular icon buttons:
+
+1. Phone icon:
+
+   - Action: Call using tel: link
+   - Example: tel:+1234567890
+
+2. Text icon:
+
+   - Action: Open SMS using sms: link
+
+3. Email icon:
+
+   - Action: Open default email app using mailto:
+
+Behavior:
+
+- If phone number is missing:
+  → Disable phone + text buttons (greyed out, not clickable)
+- If email is missing:
+  → Disable email button
+
+UI:
+
+- Glassmorphism circular buttons
+- Hover/click animation
+- Disabled state clearly visible
+
+---
+
+4. PARALLAX + FIXED SIDEBAR
+
+Implement layout improvements:
+
+- Left sidebar/navigation:
+  → Must be fixed (does NOT scroll)
+
+- Main content:
+  → Scrolls independently
+
+- Add subtle parallax effect:
+  → Background remains fixed
+  → Content scrolls over it
+
+Ensure:
+
+- Smooth scrolling
+- No layout shift
+- Works on mobile + tablet + desktop
+
+---
+
+5. EXPANDED TIME SLOT SYSTEM
+
+Update appointment scheduling:
+
+Allow the following time slots:
+
+- 9:00 AM
+- 10:00 AM
+- 11:00 AM
+- 12:00 PM
+- 1:00 PM
+- 2:00 PM
+- 3:00 PM
+- 4:00 PM
+- 5:00 PM
+- 6:00 PM
+- 7:00 PM
+
+Rules:
+
+- Only these times selectable
+- Prevent double booking
+- Respect closer availability
+
+---
+
+6. FILE UPLOAD ON LEAD CREATION
+
+Enhance lead form:
+
+- Allow uploading:
+
+  - Images
+  - PDFs
+  - Documents
+
+- Store files and link to lead record
+
+On contact card:
+
+- Display uploaded files
+- Allow preview/download
+
+---
+
+7. STATIC AVAILABILITY SYSTEM (CLOSERS)
+
+Replace current calendar-based availability with a recurring weekly system:
+
+UI:
+
+- Show list of days:
+  - Sunday → Saturday
+
+For each day:
+
+- Show all available time slots (9am–7pm)
+
+Closers can:
+
+- Toggle ON/OFF each time slot per day
+
+Behavior:
+
+- Availability repeats every week (static schedule)
+- No need to set availability per date
+
+---
+
+8. MANUAL BLOCK-OFF (TIME OFF SYSTEM)
+
+Allow closers to create manual “block” appointments:
+
+- Create a new type:
+  → appointment_type = "blocked"
+
+Closers can:
+
+- Select date range OR specific dates
+- Select time slots
+
+Behavior:
+
+- These slots become unavailable
+- Round robin MUST skip these times
+- Show visually on calendar as:
+  → “Blocked” (use neutral color like gray)
+
+---
+
+9. ROUND ROBIN RESPECTS AVAILABILITY + BLOCKS
+
+Update assignment logic:
+
+When assigning appointments:
+
+- Only assign to closers who:
+  - Have that time slot enabled in weekly availability
+  - Do NOT have a blocked appointment at that time
+
+---
+
+10. GENERAL UX POLISH
+
+- Ensure all new features match existing UI style
+- Smooth transitions for all interactions
+- No dead clicks or broken actions
+- Maintain fast performance
+
+---
+
+PRIORITY ORDER:
+
+1. Fix availability system (static weekly schedule)
+2. Improve layout (parallax + fixed sidebar)
+3. Implement block-off system
+4. Add geolocation + address features
+5. Add contact action buttons
+6. Expand time slots
+7. Add file uploads
+
+---
+
+This update should significantly improve real-world usability for setters and closers, especially in field sales scenarios.
