@@ -1,0 +1,230 @@
+Update the existing SolarFlow CRM application. Do NOT rebuild the app. Preserve all current UI components, architecture, and glassmorphism styling. Apply the following fixes, improvements, and feature upgrades.
+
+--------------------------------------------------
+
+1. GLOBAL UI BACKGROUND UPDATE
+
+- Remove all animated or “bubble/orb” background elements
+- Replace with a clean, static dark background
+- Ensure background does NOT move when scrolling
+- Maintain glassmorphism UI:
+  - Cards should appear to float above the background
+  - Use blur, transparency, and subtle borders
+
+Goal:
+A premium, minimal, distraction-free interface.
+
+--------------------------------------------------
+
+2. ROLE-BASED LEADERBOARDS
+
+Split leaderboard into two separate systems:
+
+SETTER LEADERBOARD:
+- Visible ONLY to:
+  - Setters
+  - Setter team leads
+  - Setter managers
+
+CLOSER LEADERBOARD:
+- Visible ONLY to:
+  - Closers
+  - Closer team leads
+  - Closer managers
+
+Each leaderboard should:
+- Only display users within that team_type
+- Show relevant performance metrics
+
+--------------------------------------------------
+
+3. APPOINTMENT “VIEW” BUTTON BUG FIX
+
+Fix issue where clicking “View” does nothing.
+
+Expected behavior:
+- Clicking “View” opens a modal with:
+  - Full lead details
+  - Appointment info
+  - Notes
+  - Uploaded images
+  - Assigned closer
+  - Status + disposition
+
+Ensure:
+- Click handler is properly wired
+- Data loads correctly
+- Modal matches existing UI style
+
+--------------------------------------------------
+
+4. TEAM MANAGEMENT EDIT BUG
+
+Fix the “Edit” button in Team Management:
+
+- Clicking “Edit” should open a modal/form
+- Form should be pre-filled with existing user data
+- Allow editing:
+  - Name
+  - Role
+  - Team type
+  - Manager assignment
+
+- Save updates to database
+- Reflect changes immediately in UI
+
+--------------------------------------------------
+
+5. RENAME CONTACTS → LEADS
+
+Globally replace “Contacts” with “Leads”:
+
+- Sidebar navigation
+- Page titles
+- Buttons and labels
+- API routes (if applicable)
+
+Ensure naming consistency across entire app.
+
+--------------------------------------------------
+
+6. LEAD CREATION FLOW (SETTERS + CLOSERS)
+
+Add a “Create New Lead” button.
+
+When clicked:
+- Open a full-screen modal or page with form fields:
+
+Required fields:
+- Name
+- Address
+- Phone
+- Email
+- Appointment Date
+- Time Slot (ONLY allow: 10am, 12pm, 2pm, 4pm, 6pm)
+- Roof Type
+- Average Bill
+- Notes
+- Image Upload (utility bills, photos, etc.)
+
+--------------------------------------------------
+
+SUBMISSION LOGIC:
+
+FOR SETTERS:
+- On submit:
+  - Create lead
+  - Create appointment
+  - Automatically send to round robin assignment
+  - Assign to next available closer
+
+- Setter CANNOT choose closer
+
+--------------------------------------------------
+
+FOR CLOSERS (SELF-GEN LEADS):
+- Allow closer to create lead
+- Automatically assign appointment to themselves
+- Bypass round robin ONLY for self-generated leads
+
+--------------------------------------------------
+
+7. ROLE-BASED LEAD VISIBILITY (STRICT)
+
+Implement strict data filtering:
+
+SETTERS:
+- Can ONLY see leads they created
+
+CLOSERS:
+- Can ONLY see leads assigned to them
+
+TEAM LEADS:
+- Can see leads for their team
+
+MANAGERS:
+- Can see all leads
+
+Apply this logic to:
+- Leads page
+- Dashboard
+- Calendar
+- Search results
+
+--------------------------------------------------
+
+8. CANVASSING MAP UPGRADE (HIGH PRIORITY)
+
+Enhance the map to feel similar to the Regrid app:
+
+MAP STYLE:
+- Use satellite view (Google Maps Satellite or Mapbox Satellite)
+- High detail, real-world property visualization
+
+--------------------------------------------------
+
+INTERACTION:
+
+When user clicks a property:
+- Capture coordinates
+- Display a property info panel or modal with:
+
+Fields (use real data if available, otherwise mock structure):
+- Owner full name
+- Property type (owner / rental)
+- Phone number (if available)
+- Email (if available)
+- Address
+
+--------------------------------------------------
+
+DISPOSITION TRACKING:
+
+Allow setter to mark property as:
+- Not Home
+- Come Back
+- Not Interested
+- Ignored
+- Interested
+
+Store in database:
+- Coordinates
+- Address
+- Disposition
+- Notes
+- User ID
+- Timestamp
+
+--------------------------------------------------
+
+MAP VISUALS:
+
+- Add markers for visited homes
+- Color code markers by disposition:
+  - Interested → Green
+  - Not Interested → Red
+  - Not Home → Yellow
+  - Come Back → Orange
+
+--------------------------------------------------
+
+9. GENERAL UX REQUIREMENTS
+
+- Ensure all modals open smoothly
+- Add loading states where needed
+- Prevent dead clicks or empty actions
+- Maintain consistent design system
+
+--------------------------------------------------
+
+PRIORITY ORDER:
+
+1. Fix broken interactions (View button, Edit button)
+2. Implement lead creation flow
+3. Enforce role-based data filtering
+4. Upgrade map functionality
+5. Apply UI background cleanup
+
+--------------------------------------------------
+
+This update should make the CRM fully functional, intuitive for real sales use, and visually consistent with a premium SaaS product.

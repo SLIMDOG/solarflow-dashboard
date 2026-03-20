@@ -130,7 +130,7 @@ router.get("/", requireAuth, async (req: AuthRequest, res) => {
 
 router.post("/", requireAuth, async (req: AuthRequest, res) => {
   const user = req.user!;
-  const { contact_id, date, time_slot, notes } = req.body;
+  const { contact_id, date, time_slot, notes, self_assign } = req.body;
 
   if (!contact_id || !date || !time_slot) {
     res.status(400).json({ error: "Bad Request", message: "contact_id, date, time_slot required" });
@@ -143,7 +143,14 @@ router.post("/", requireAuth, async (req: AuthRequest, res) => {
   }
 
   try {
-    const closerId = await getNextCloserRoundRobin(date, time_slot);
+    // Closers creating self-gen leads assign to themselves, bypassing round-robin
+    let closerId: number | null = null;
+    if (self_assign && user.role === "closer") {
+      closerId = user.id;
+    } else {
+      closerId = await getNextCloserRoundRobin(date, time_slot);
+    }
+
     const [appt] = await db.insert(appointmentsTable).values({
       contact_id,
       created_by_setter_id: user.id,

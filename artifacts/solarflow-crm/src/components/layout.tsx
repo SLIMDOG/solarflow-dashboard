@@ -27,7 +27,7 @@ export function Layout({ children }: LayoutProps) {
 
   const navItems = [
     { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard, roles: ["setter", "closer", "team_lead", "manager"] },
-    { name: "Contacts", href: "/contacts", icon: Contact2, roles: ["setter", "closer", "team_lead", "manager"] },
+    { name: "Leads", href: "/contacts", icon: Contact2, roles: ["setter", "closer", "team_lead", "manager"] },
     { name: "Appointments", href: "/appointments", icon: Calendar, roles: ["setter", "closer", "team_lead", "manager"] },
     { name: "Calendar", href: "/calendar", icon: Calendar, roles: ["setter", "closer", "team_lead", "manager"] },
     { name: "Canvassing Map", href: "/map", icon: MapIcon, roles: ["setter", "team_lead", "manager"] },
@@ -96,7 +96,7 @@ export function Layout({ children }: LayoutProps) {
 
       {/* Main Content */}
       <main className="flex-1 overflow-y-auto relative">
-        <div className="absolute inset-0 bg-[url('/images/hero-bg.png')] bg-cover bg-center opacity-10 pointer-events-none mix-blend-screen" />
+        
         <motion.div 
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}

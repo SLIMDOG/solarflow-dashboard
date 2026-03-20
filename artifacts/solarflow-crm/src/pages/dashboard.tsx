@@ -278,67 +278,87 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      {/* Standings */}
+      {/* Standings — role-based visibility */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <Card className="glass-panel border-white/5 rounded-2xl">
-          <CardHeader>
-            <CardTitle className="text-xl font-display text-white">Closers Standings</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {standingsLoading ? (
-              <Skeleton className="h-[200px] w-full" />
-            ) : (
-              <div className="space-y-4">
-                {standings?.closers.map((c, idx) => (
-                  <div key={c.user_id} className="flex items-center justify-between p-3 rounded-xl bg-white/5 hover:bg-white/10 transition-colors">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${idx === 0 ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30" : "bg-white/10 text-white/60"}`}>
-                        {c.rank}
+        {/* Show closer leaderboard to closer-team users */}
+        {(user?.team_type === "closer_team" || user?.role === "manager") && (
+          <Card className="glass-panel border-white/5 rounded-2xl">
+            <CardHeader>
+              <CardTitle className="text-xl font-display text-white flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-blue-400 inline-block" />
+                Closers Standings
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {standingsLoading ? (
+                <Skeleton className="h-[200px] w-full" />
+              ) : (
+                <div className="space-y-4">
+                  {standings?.closers.length === 0 ? (
+                    <p className="text-muted-foreground text-sm text-center py-8">No closer data yet.</p>
+                  ) : (
+                    standings?.closers.map((c, idx) => (
+                      <div key={c.user_id} className="flex items-center justify-between p-3 rounded-xl bg-white/5 hover:bg-white/10 transition-colors">
+                        <div className="flex items-center gap-3">
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${idx === 0 ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30" : "bg-white/10 text-white/60"}`}>
+                            {c.rank}
+                          </div>
+                          <div>
+                            <p className="font-semibold text-white">{c.user_name}</p>
+                            <p className="text-xs text-muted-foreground">{c.sales} Sales • {c.close_rate}% Close</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-bold text-primary">{c.total} Appts</p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="font-semibold text-white">{c.user_name}</p>
-                        <p className="text-xs text-muted-foreground">{c.sales} Sales • {c.close_rate}% Close</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-bold text-primary">{c.total} Appts</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                    ))
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
-        <Card className="glass-panel border-white/5 rounded-2xl">
-          <CardHeader>
-            <CardTitle className="text-xl font-display text-white">Setters Standings</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {standingsLoading ? (
-              <Skeleton className="h-[200px] w-full" />
-            ) : (
-              <div className="space-y-4">
-                {standings?.setters.map((s, idx) => (
-                  <div key={s.user_id} className="flex items-center justify-between p-3 rounded-xl bg-white/5 hover:bg-white/10 transition-colors">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${idx === 0 ? "bg-blue-500/20 text-blue-400 border border-blue-500/30" : "bg-white/10 text-white/60"}`}>
-                        {s.rank}
+        {/* Show setter leaderboard to setter-team users */}
+        {(user?.team_type === "setter_team" || user?.role === "manager") && (
+          <Card className="glass-panel border-white/5 rounded-2xl">
+            <CardHeader>
+              <CardTitle className="text-xl font-display text-white flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-green-400 inline-block" />
+                Setters Standings
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {standingsLoading ? (
+                <Skeleton className="h-[200px] w-full" />
+              ) : (
+                <div className="space-y-4">
+                  {standings?.setters.length === 0 ? (
+                    <p className="text-muted-foreground text-sm text-center py-8">No setter data yet.</p>
+                  ) : (
+                    standings?.setters.map((s, idx) => (
+                      <div key={s.user_id} className="flex items-center justify-between p-3 rounded-xl bg-white/5 hover:bg-white/10 transition-colors">
+                        <div className="flex items-center gap-3">
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${idx === 0 ? "bg-blue-500/20 text-blue-400 border border-blue-500/30" : "bg-white/10 text-white/60"}`}>
+                            {s.rank}
+                          </div>
+                          <div>
+                            <p className="font-semibold text-white">{s.user_name}</p>
+                            <p className="text-xs text-muted-foreground">{s.sit_rate}% Sit Rate</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-bold text-primary">{s.total} Appts</p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="font-semibold text-white">{s.user_name}</p>
-                        <p className="text-xs text-muted-foreground">{s.sit_rate}% Sit Rate</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-bold text-primary">{s.total} Appts</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                    ))
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       {/* Drill-down modal */}

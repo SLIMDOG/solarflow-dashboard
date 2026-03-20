@@ -131,10 +131,6 @@
 
   body {
     @apply font-sans antialiased bg-background text-foreground;
-    background-image: 
-      radial-gradient(circle at 15% 50%, rgba(14, 165, 233, 0.08) 0%, transparent 50%),
-      radial-gradient(circle at 85% 30%, rgba(139, 92, 246, 0.08) 0%, transparent 50%);
-    background-attachment: fixed;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -240,14 +236,20 @@
   border-color: hsl(var(--primary));
 }
 
-/* Leaflet dark mode overrides */
+/* Leaflet overrides */
 .leaflet-container {
-  background: hsl(224 71% 4%) !important;
   font-family: var(--font-sans) !important;
 }
-.leaflet-layer,
 .leaflet-control-zoom-in,
-.leaflet-control-zoom-out,
+.leaflet-control-zoom-out {
+  background: rgba(15, 23, 42, 0.9) !important;
+  color: white !important;
+  border-color: rgba(255,255,255,0.1) !important;
+}
 .leaflet-control-attribution {
-  filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+  background: rgba(15, 23, 42, 0.7) !important;
+  color: rgba(255,255,255,0.5) !important;
+}
+.leaflet-control-attribution a {
+  color: rgba(255,255,255,0.7) !important;
 }
