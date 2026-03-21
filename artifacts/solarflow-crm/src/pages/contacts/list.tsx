@@ -1,21 +1,26 @@
-import { useState } from "react";
-import { Link } from "wouter";
+import { useState, useRef } from "react";
+import { useLocation } from "wouter";
 import { useListContacts, useCreateContact, useCreateAppointment } from "@workspace/api-client-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
-import { Search, Plus, Phone, MapPin, Loader2, Users2, Upload, X, ChevronRight } from "lucide-react";
+import {
+  Search, Plus, Phone, MapPin, Loader2, Users2, ChevronRight,
+  MessageSquare, Mail, Navigation, Upload, X, Map, FileText, Image as ImageIcon
+} from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
-const TIME_SLOTS = [
-  "10:00 AM", "12:00 PM", "2:00 PM", "4:00 PM", "6:00 PM",
+const ALL_TIME_SLOTS = [
+  "9:00 AM", "10:00 AM", "11:00 AM", "12:00 PM",
+  "1:00 PM", "2:00 PM", "3:00 PM", "4:00 PM",
+  "5:00 PM", "6:00 PM", "7:00 PM",
 ];
 
 function getDispositionBadge(disp?: string | null) {
@@ -33,8 +38,101 @@ function getDispositionBadge(disp?: string | null) {
   );
 }
 
+function AddressMapDropdown({ address }: { address: string }) {
+  const [open, setOpen] = useState(false);
+  const encoded = encodeURIComponent(address);
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={(e) => { e.stopPropagation(); setOpen(!open); }}
+        className="flex items-start gap-2 text-left w-full group/addr hover:text-primary transition-colors"
+      >
+        <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0 text-primary/70 group-hover/addr:text-primary transition-colors" />
+        <span className="text-sm text-muted-foreground group-hover/addr:text-white transition-colors line-clamp-2 underline-offset-2 group-hover/addr:underline">
+          {address}
+        </span>
+      </button>
+
+      <AnimatePresence>
+        {open && (
+          <>
+            <div className="fixed inset-0 z-40" onClick={(e) => { e.stopPropagation(); setOpen(false); }} />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: -4 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: -4 }}
+              transition={{ duration: 0.15 }}
+              className="absolute left-0 top-full mt-1 z-50 bg-card/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl overflow-hidden min-w-[200px]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <a
+                href={`maps://?q=${encoded}`}
+                className="flex items-center gap-3 px-4 py-3 text-sm text-white/80 hover:bg-white/10 hover:text-white transition-colors"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <Map className="w-4 h-4 text-primary" />
+                Open in Apple Maps
+              </a>
+              <a
+                href={`https://maps.google.com/?q=${encoded}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 px-4 py-3 text-sm text-white/80 hover:bg-white/10 hover:text-white transition-colors border-t border-white/5"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <Map className="w-4 h-4 text-accent" />
+                Open in Google Maps
+              </a>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function QuickActionButtons({ phone, email }: { phone?: string | null; email?: string | null }) {
+  const hasPhone = Boolean(phone);
+  const hasEmail = Boolean(email);
+
+  const btnCls = (enabled: boolean) =>
+    `w-9 h-9 rounded-full flex items-center justify-center border transition-all duration-200 ${
+      enabled
+        ? "bg-white/5 border-white/15 text-white/70 hover:bg-primary/20 hover:border-primary/50 hover:text-primary hover:scale-110 active:scale-95"
+        : "bg-white/[0.02] border-white/5 text-white/20 cursor-not-allowed"
+    }`;
+
+  return (
+    <div className="flex items-center gap-2 mt-3" onClick={(e) => e.stopPropagation()}>
+      {hasPhone ? (
+        <a href={`tel:${phone}`} title="Call" className={btnCls(true)}>
+          <Phone className="w-4 h-4" />
+        </a>
+      ) : (
+        <span className={btnCls(false)} title="No phone number"><Phone className="w-4 h-4" /></span>
+      )}
+      {hasPhone ? (
+        <a href={`sms:${phone}`} title="Text" className={btnCls(true)}>
+          <MessageSquare className="w-4 h-4" />
+        </a>
+      ) : (
+        <span className={btnCls(false)} title="No phone number"><MessageSquare className="w-4 h-4" /></span>
+      )}
+      {hasEmail ? (
+        <a href={`mailto:${email}`} title="Email" className={btnCls(true)}>
+          <Mail className="w-4 h-4" />
+        </a>
+      ) : (
+        <span className={btnCls(false)} title="No email"><Mail className="w-4 h-4" /></span>
+      )}
+    </div>
+  );
+}
+
 export default function LeadsList() {
-  const { user } = useAuth();
+  const [, navigate] = useLocation();
   const [search, setSearch] = useState("");
   const [disposition, setDisposition] = useState<string>("all");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -87,7 +185,7 @@ export default function LeadsList() {
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {Array(6).fill(0).map((_, i) => (
-            <div key={i} className="h-48 rounded-2xl bg-white/5 animate-pulse" />
+            <div key={i} className="h-56 rounded-2xl bg-white/5 animate-pulse" />
           ))}
         </div>
       ) : data?.contacts.length === 0 ? (
@@ -102,40 +200,68 @@ export default function LeadsList() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {data?.contacts.map((contact) => (
-            <Link key={contact.id} href={`/contacts/${contact.id}`} className="block group">
+            <div
+              key={contact.id}
+              className="group cursor-pointer"
+              onClick={() => navigate(`/contacts/${contact.id}`)}
+            >
               <Card className="glass-panel border-white/5 rounded-2xl h-full hover:border-primary/40 hover:shadow-[0_8px_32px_0_rgba(14,165,233,0.12)] transition-all duration-300">
                 <CardContent className="p-6">
-                  <div className="flex justify-between items-start mb-4">
+                  <div className="flex justify-between items-start mb-1">
                     <h3 className="font-display font-bold text-xl text-white group-hover:text-primary transition-colors line-clamp-1">
                       {contact.name}
                     </h3>
                     {getDispositionBadge(contact.disposition)}
                   </div>
-                  <div className="space-y-3">
-                    <div className="flex items-start gap-3 text-muted-foreground">
-                      <MapPin className="w-4 h-4 mt-1 flex-shrink-0 text-primary/70" />
-                      <span className="text-sm line-clamp-2">{contact.address}</span>
-                    </div>
+
+                  <QuickActionButtons phone={contact.phone} email={contact.email} />
+
+                  <div className="mt-4 space-y-3">
+                    <AddressMapDropdown address={contact.address} />
                     {contact.phone && (
-                      <div className="flex items-center gap-3 text-muted-foreground">
-                        <Phone className="w-4 h-4 flex-shrink-0 text-primary/70" />
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <Phone className="w-3.5 h-3.5 flex-shrink-0 text-primary/60" />
                         <span className="text-sm">{contact.phone}</span>
                       </div>
                     )}
                   </div>
-                  <div className="mt-6 pt-4 border-t border-white/5 flex items-center justify-between">
+
+                  {contact.images && (contact.images as string[]).length > 0 && (
+                    <div className="mt-4 flex gap-1.5 flex-wrap">
+                      {(contact.images as string[]).slice(0, 4).map((img, i) => (
+                        img.startsWith("data:image") ? (
+                          <img
+                            key={i}
+                            src={img}
+                            alt="Lead photo"
+                            className="w-10 h-10 rounded-lg object-cover border border-white/10"
+                            onClick={(e) => e.stopPropagation()}
+                          />
+                        ) : (
+                          <div key={i} className="w-10 h-10 rounded-lg bg-white/10 border border-white/10 flex items-center justify-center">
+                            <FileText className="w-4 h-4 text-white/40" />
+                          </div>
+                        )
+                      ))}
+                      {(contact.images as string[]).length > 4 && (
+                        <div className="w-10 h-10 rounded-lg bg-white/10 border border-white/10 flex items-center justify-center text-xs text-white/60">
+                          +{(contact.images as string[]).length - 4}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="mt-5 pt-4 border-t border-white/5 flex items-center justify-between">
                     <span className="text-sm text-primary font-medium flex items-center gap-1 group-hover:gap-2 transition-all">
                       View Details <ChevronRight className="w-4 h-4" />
                     </span>
-                    <a href={`tel:${contact.phone}`} onClick={e => e.stopPropagation()}>
-                      <Button size="sm" className="bg-primary/20 text-primary hover:bg-primary/30 rounded-lg">
-                        <Phone className="w-4 h-4" />
-                      </Button>
-                    </a>
+                    <span className="text-xs text-muted-foreground">
+                      {new Date(contact.created_at).toLocaleDateString()}
+                    </span>
                   </div>
                 </CardContent>
               </Card>
-            </Link>
+            </div>
           ))}
         </div>
       )}
@@ -151,10 +277,13 @@ function CreateLeadModal({ open, onClose }: { open: boolean; onClose: () => void
   const queryClient = useQueryClient();
   const createContact = useCreateContact();
   const createAppointment = useCreateAppointment();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [step, setStep] = useState<"lead" | "appointment">("lead");
   const [saving, setSaving] = useState(false);
+  const [geolocating, setGeolocating] = useState(false);
   const [createdContactId, setCreatedContactId] = useState<number | null>(null);
+  const [uploadedImages, setUploadedImages] = useState<string[]>([]);
 
   const [leadForm, setLeadForm] = useState({
     name: "", address: "", phone: "", email: "",
@@ -163,6 +292,65 @@ function CreateLeadModal({ open, onClose }: { open: boolean; onClose: () => void
   const [apptForm, setApptForm] = useState({ date: "", time_slot: "" });
 
   const isCloser = user?.role === "closer";
+
+  const handleGeolocate = () => {
+    if (!navigator.geolocation) {
+      toast({ title: "Geolocation not supported", description: "Your browser does not support geolocation.", variant: "destructive" });
+      return;
+    }
+    setGeolocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`,
+            { headers: { "Accept-Language": "en-US" } }
+          );
+          const data = await res.json();
+          const addr = data.display_name || `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+          setLeadForm(prev => ({ ...prev, address: addr }));
+          toast({ title: "Location found", description: "Address has been auto-filled." });
+        } catch {
+          setLeadForm(prev => ({ ...prev, address: `${latitude.toFixed(5)}, ${longitude.toFixed(5)}` }));
+          toast({ title: "Address lookup failed", description: "Coordinates filled instead.", variant: "destructive" });
+        } finally {
+          setGeolocating(false);
+        }
+      },
+      (err) => {
+        setGeolocating(false);
+        const msgs: Record<number, string> = {
+          1: "Location permission denied. Please allow location access.",
+          2: "Could not determine your location.",
+          3: "Location request timed out.",
+        };
+        toast({ title: "Geolocation failed", description: msgs[err.code] || "Unknown error.", variant: "destructive" });
+      },
+      { timeout: 10000, maximumAge: 30000 }
+    );
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    files.forEach(file => {
+      if (!file.type.startsWith("image/")) {
+        toast({ title: "Images only", description: `${file.name} is not an image. Only image uploads are supported.`, variant: "destructive" });
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        toast({ title: "File too large", description: `${file.name} exceeds 5MB limit.`, variant: "destructive" });
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const result = ev.target?.result as string;
+        setUploadedImages(prev => [...prev, result]);
+      };
+      reader.readAsDataURL(file);
+    });
+    e.target.value = "";
+  };
 
   const handleLeadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -179,6 +367,7 @@ function CreateLeadModal({ open, onClose }: { open: boolean; onClose: () => void
           roof_material: leadForm.roof_material || undefined,
           average_bill: leadForm.average_bill ? Number(leadForm.average_bill) : undefined,
           notes: leadForm.notes || undefined,
+          images: uploadedImages.length > 0 ? uploadedImages : undefined,
         } as any,
       });
       setCreatedContactId(contact.id);
@@ -207,9 +396,7 @@ function CreateLeadModal({ open, onClose }: { open: boolean; onClose: () => void
       queryClient.invalidateQueries();
       toast({
         title: "Lead & Appointment Created!",
-        description: isCloser
-          ? "Appointment assigned to you."
-          : "Closer is being auto-assigned via round-robin.",
+        description: isCloser ? "Appointment assigned to you." : "Closer is being auto-assigned via round-robin.",
       });
       handleClose();
     } catch {
@@ -227,6 +414,7 @@ function CreateLeadModal({ open, onClose }: { open: boolean; onClose: () => void
   const handleClose = () => {
     setStep("lead");
     setCreatedContactId(null);
+    setUploadedImages([]);
     setLeadForm({ name: "", address: "", phone: "", email: "", homeowner_name: "", roof_material: "", average_bill: "", notes: "" });
     setApptForm({ date: "", time_slot: "" });
     onClose();
@@ -235,203 +423,253 @@ function CreateLeadModal({ open, onClose }: { open: boolean; onClose: () => void
   const inputCls = "bg-white/5 border-white/10 text-white placeholder:text-muted-foreground rounded-xl";
 
   return (
-    <AnimatePresence>
-      {open && (
-        <Dialog open={open} onOpenChange={(o) => !o && handleClose()}>
-          <DialogContent className="bg-background/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl max-w-2xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <div className="flex items-center justify-between">
-                <DialogTitle className="text-2xl font-display text-white">
-                  {step === "lead" ? "Create New Lead" : "Schedule Appointment"}
-                </DialogTitle>
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <span className={step === "lead" ? "text-primary font-semibold" : ""}>1. Lead Info</span>
-                  <ChevronRight className="w-3 h-3" />
-                  <span className={step === "appointment" ? "text-primary font-semibold" : ""}>2. Appointment</span>
+    <Dialog open={open} onOpenChange={(o) => !o && handleClose()}>
+      <DialogContent className="bg-background/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <div className="flex items-center justify-between">
+            <DialogTitle className="text-2xl font-display text-white">
+              {step === "lead" ? "Create New Lead" : "Schedule Appointment"}
+            </DialogTitle>
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span className={step === "lead" ? "text-primary font-semibold" : ""}>1. Lead Info</span>
+              <ChevronRight className="w-3 h-3" />
+              <span className={step === "appointment" ? "text-primary font-semibold" : ""}>2. Appointment</span>
+            </div>
+          </div>
+          <DialogDescription className="sr-only">
+            {step === "lead" ? "Enter lead information" : "Schedule an appointment for this lead"}
+          </DialogDescription>
+        </DialogHeader>
+
+        <AnimatePresence mode="wait">
+          {step === "lead" ? (
+            <motion.form
+              key="lead"
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              onSubmit={handleLeadSubmit}
+              className="space-y-5 mt-4"
+            >
+              <div className="grid grid-cols-2 gap-4">
+                <div className="col-span-2 space-y-2">
+                  <Label className="text-white/80">Full Name <span className="text-red-400">*</span></Label>
+                  <Input
+                    required
+                    placeholder="John Smith"
+                    value={leadForm.name}
+                    onChange={e => setLeadForm({ ...leadForm, name: e.target.value })}
+                    className={inputCls}
+                  />
+                </div>
+
+                <div className="col-span-2 space-y-2">
+                  <Label className="text-white/80">Property Address <span className="text-red-400">*</span></Label>
+                  <div className="flex gap-2">
+                    <Input
+                      required
+                      placeholder="123 Solar St, Atlanta, GA"
+                      value={leadForm.address}
+                      onChange={e => setLeadForm({ ...leadForm, address: e.target.value })}
+                      className={`${inputCls} flex-1`}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleGeolocate}
+                      disabled={geolocating}
+                      className="border-white/10 bg-white/5 text-white/70 hover:bg-primary/20 hover:text-primary hover:border-primary/40 rounded-xl px-3 flex-shrink-0"
+                      title="Use current location"
+                    >
+                      {geolocating
+                        ? <Loader2 className="w-4 h-4 animate-spin" />
+                        : <Navigation className="w-4 h-4" />
+                      }
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-white/80">Phone</Label>
+                  <Input
+                    type="tel"
+                    placeholder="(555) 000-0000"
+                    value={leadForm.phone}
+                    onChange={e => setLeadForm({ ...leadForm, phone: e.target.value })}
+                    className={inputCls}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-white/80">Email</Label>
+                  <Input
+                    type="email"
+                    placeholder="john@email.com"
+                    value={leadForm.email}
+                    onChange={e => setLeadForm({ ...leadForm, email: e.target.value })}
+                    className={inputCls}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-white/80">Homeowner Name</Label>
+                  <Input
+                    placeholder="If different from contact"
+                    value={leadForm.homeowner_name}
+                    onChange={e => setLeadForm({ ...leadForm, homeowner_name: e.target.value })}
+                    className={inputCls}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-white/80">Average Electric Bill</Label>
+                  <Input
+                    type="number"
+                    placeholder="$200"
+                    value={leadForm.average_bill}
+                    onChange={e => setLeadForm({ ...leadForm, average_bill: e.target.value })}
+                    className={inputCls}
+                  />
+                </div>
+                <div className="col-span-2 space-y-2">
+                  <Label className="text-white/80">Roof Type</Label>
+                  <Select value={leadForm.roof_material} onValueChange={v => setLeadForm({ ...leadForm, roof_material: v })}>
+                    <SelectTrigger className={inputCls}>
+                      <SelectValue placeholder="Select roof type..." />
+                    </SelectTrigger>
+                    <SelectContent className="bg-popover border-white/10">
+                      <SelectItem value="asphalt_shingle">Asphalt Shingle</SelectItem>
+                      <SelectItem value="metal">Metal</SelectItem>
+                      <SelectItem value="tile">Tile / Clay</SelectItem>
+                      <SelectItem value="flat">Flat / TPO</SelectItem>
+                      <SelectItem value="slate">Slate</SelectItem>
+                      <SelectItem value="other">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="col-span-2 space-y-2">
+                  <Label className="text-white/80">Notes</Label>
+                  <Textarea
+                    placeholder="Anything the closer should know..."
+                    value={leadForm.notes}
+                    onChange={e => setLeadForm({ ...leadForm, notes: e.target.value })}
+                    className={`${inputCls} resize-none h-20`}
+                  />
+                </div>
+
+                <div className="col-span-2 space-y-2">
+                  <Label className="text-white/80">Photos</Label>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={handleFileChange}
+                  />
+                  <div
+                    onClick={() => fileInputRef.current?.click()}
+                    className="border-2 border-dashed border-white/10 rounded-xl p-4 text-center cursor-pointer hover:border-primary/40 hover:bg-primary/5 transition-all"
+                  >
+                    <Upload className="w-5 h-5 mx-auto mb-1 text-white/40" />
+                    <p className="text-xs text-white/50">Click to upload photos (max 5MB each)</p>
+                  </div>
+                  {uploadedImages.length > 0 && (
+                    <div className="flex gap-2 flex-wrap mt-2">
+                      {uploadedImages.map((img, i) => (
+                        <div key={i} className="relative group/img">
+                          <img src={img} alt="" className="w-14 h-14 object-cover rounded-lg border border-white/10" />
+                          <button
+                            type="button"
+                            onClick={() => setUploadedImages(prev => prev.filter((_, idx) => idx !== i))}
+                            className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center opacity-0 group-hover/img:opacity-100 transition-opacity"
+                          >
+                            <X className="w-3 h-3 text-white" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
-            </DialogHeader>
 
-            <AnimatePresence mode="wait">
-              {step === "lead" ? (
-                <motion.form
-                  key="lead"
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  onSubmit={handleLeadSubmit}
-                  className="space-y-5 mt-4"
+              <div className="flex gap-3 pt-2">
+                <Button type="button" variant="ghost" onClick={handleClose} className="text-white hover:bg-white/5 rounded-xl flex-1">
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={saving || !leadForm.name || !leadForm.address}
+                  className="bg-primary hover:bg-primary/90 text-white rounded-xl flex-1"
                 >
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="col-span-2 space-y-2">
-                      <Label className="text-white/80">Full Name <span className="text-red-400">*</span></Label>
-                      <Input
-                        required
-                        placeholder="John Smith"
-                        value={leadForm.name}
-                        onChange={e => setLeadForm({ ...leadForm, name: e.target.value })}
-                        className={inputCls}
-                      />
-                    </div>
-                    <div className="col-span-2 space-y-2">
-                      <Label className="text-white/80">Property Address <span className="text-red-400">*</span></Label>
-                      <Input
-                        required
-                        placeholder="123 Solar St, Atlanta, GA"
-                        value={leadForm.address}
-                        onChange={e => setLeadForm({ ...leadForm, address: e.target.value })}
-                        className={inputCls}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-white/80">Phone</Label>
-                      <Input
-                        type="tel"
-                        placeholder="(555) 000-0000"
-                        value={leadForm.phone}
-                        onChange={e => setLeadForm({ ...leadForm, phone: e.target.value })}
-                        className={inputCls}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-white/80">Email</Label>
-                      <Input
-                        type="email"
-                        placeholder="john@email.com"
-                        value={leadForm.email}
-                        onChange={e => setLeadForm({ ...leadForm, email: e.target.value })}
-                        className={inputCls}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-white/80">Homeowner Name</Label>
-                      <Input
-                        placeholder="If different from contact"
-                        value={leadForm.homeowner_name}
-                        onChange={e => setLeadForm({ ...leadForm, homeowner_name: e.target.value })}
-                        className={inputCls}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-white/80">Average Electric Bill</Label>
-                      <Input
-                        type="number"
-                        placeholder="$200"
-                        value={leadForm.average_bill}
-                        onChange={e => setLeadForm({ ...leadForm, average_bill: e.target.value })}
-                        className={inputCls}
-                      />
-                    </div>
-                    <div className="col-span-2 space-y-2">
-                      <Label className="text-white/80">Roof Type</Label>
-                      <Select value={leadForm.roof_material} onValueChange={v => setLeadForm({ ...leadForm, roof_material: v })}>
-                        <SelectTrigger className={inputCls}>
-                          <SelectValue placeholder="Select roof type..." />
-                        </SelectTrigger>
-                        <SelectContent className="bg-popover border-white/10">
-                          <SelectItem value="asphalt_shingle">Asphalt Shingle</SelectItem>
-                          <SelectItem value="metal">Metal</SelectItem>
-                          <SelectItem value="tile">Tile / Clay</SelectItem>
-                          <SelectItem value="flat">Flat / TPO</SelectItem>
-                          <SelectItem value="slate">Slate</SelectItem>
-                          <SelectItem value="other">Other</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="col-span-2 space-y-2">
-                      <Label className="text-white/80">Notes</Label>
-                      <Textarea
-                        placeholder="Anything the closer should know..."
-                        value={leadForm.notes}
-                        onChange={e => setLeadForm({ ...leadForm, notes: e.target.value })}
-                        className={`${inputCls} resize-none h-24`}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex gap-3 pt-2">
-                    <Button type="button" variant="ghost" onClick={handleClose} className="text-white hover:bg-white/5 rounded-xl flex-1">
-                      Cancel
-                    </Button>
-                    <Button
-                      type="submit"
-                      disabled={saving || !leadForm.name || !leadForm.address}
-                      className="bg-primary hover:bg-primary/90 text-white rounded-xl flex-1"
-                    >
-                      {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-                      Next: Schedule Appointment
-                    </Button>
-                  </div>
-                </motion.form>
+                  {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                  Next: Schedule Appointment
+                </Button>
+              </div>
+            </motion.form>
+          ) : (
+            <motion.form
+              key="appointment"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 20 }}
+              onSubmit={handleAppointmentSubmit}
+              className="space-y-5 mt-4"
+            >
+              {isCloser ? (
+                <div className="p-4 rounded-xl bg-primary/10 border border-primary/20 text-sm text-primary">
+                  Self-gen lead — appointment will be assigned directly to you.
+                </div>
               ) : (
-                <motion.form
-                  key="appointment"
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 20 }}
-                  onSubmit={handleAppointmentSubmit}
-                  className="space-y-5 mt-4"
-                >
-                  {isCloser && (
-                    <div className="p-4 rounded-xl bg-primary/10 border border-primary/20 text-sm text-primary">
-                      Self-gen lead — appointment will be assigned directly to you.
-                    </div>
-                  )}
-                  {!isCloser && (
-                    <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/20 text-sm text-blue-300">
-                      Appointment will be auto-assigned to the next available closer via round-robin.
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label className="text-white/80">Appointment Date <span className="text-red-400">*</span></Label>
-                      <Input
-                        type="date"
-                        required
-                        value={apptForm.date}
-                        onChange={e => setApptForm({ ...apptForm, date: e.target.value })}
-                        className={`${inputCls} [color-scheme:dark]`}
-                        min={new Date().toISOString().split("T")[0]}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-white/80">Time Slot <span className="text-red-400">*</span></Label>
-                      <Select value={apptForm.time_slot} onValueChange={v => setApptForm({ ...apptForm, time_slot: v })}>
-                        <SelectTrigger className={inputCls}>
-                          <SelectValue placeholder="Select time..." />
-                        </SelectTrigger>
-                        <SelectContent className="bg-popover border-white/10">
-                          {TIME_SLOTS.map(t => (
-                            <SelectItem key={t} value={t}>{t}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-3 pt-2">
-                    <Button type="button" variant="ghost" onClick={handleSkipAppointment} className="text-muted-foreground hover:text-white hover:bg-white/5 rounded-xl">
-                      Skip for now
-                    </Button>
-                    <Button type="button" variant="ghost" onClick={() => setStep("lead")} className="text-white hover:bg-white/5 rounded-xl">
-                      Back
-                    </Button>
-                    <Button
-                      type="submit"
-                      disabled={saving || !apptForm.date || !apptForm.time_slot}
-                      className="bg-primary hover:bg-primary/90 text-white rounded-xl flex-1"
-                    >
-                      {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-                      {isCloser ? "Create & Assign to Me" : "Create & Auto-Assign Closer"}
-                    </Button>
-                  </div>
-                </motion.form>
+                <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/20 text-sm text-blue-300">
+                  Appointment will be auto-assigned to the next available closer via round-robin.
+                </div>
               )}
-            </AnimatePresence>
-          </DialogContent>
-        </Dialog>
-      )}
-    </AnimatePresence>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-white/80">Appointment Date <span className="text-red-400">*</span></Label>
+                  <Input
+                    type="date"
+                    required
+                    value={apptForm.date}
+                    onChange={e => setApptForm({ ...apptForm, date: e.target.value })}
+                    className={`${inputCls} [color-scheme:dark]`}
+                    min={new Date().toISOString().split("T")[0]}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-white/80">Time Slot <span className="text-red-400">*</span></Label>
+                  <Select value={apptForm.time_slot} onValueChange={v => setApptForm({ ...apptForm, time_slot: v })}>
+                    <SelectTrigger className={inputCls}>
+                      <SelectValue placeholder="Select time..." />
+                    </SelectTrigger>
+                    <SelectContent className="bg-popover border-white/10">
+                      {ALL_TIME_SLOTS.map(t => (
+                        <SelectItem key={t} value={t}>{t}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="flex gap-3 pt-2">
+                <Button type="button" variant="ghost" onClick={handleSkipAppointment} className="text-muted-foreground hover:text-white hover:bg-white/5 rounded-xl">
+                  Skip for now
+                </Button>
+                <Button type="button" variant="ghost" onClick={() => setStep("lead")} className="text-white hover:bg-white/5 rounded-xl">
+                  Back
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={saving || !apptForm.date || !apptForm.time_slot}
+                  className="bg-primary hover:bg-primary/90 text-white rounded-xl flex-1"
+                >
+                  {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                  {isCloser ? "Create & Assign to Me" : "Create & Auto-Assign Closer"}
+                </Button>
+              </div>
+            </motion.form>
+          )}
+        </AnimatePresence>
+      </DialogContent>
+    </Dialog>
   );
 }

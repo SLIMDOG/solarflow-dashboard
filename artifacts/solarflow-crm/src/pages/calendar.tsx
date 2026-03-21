@@ -226,9 +226,10 @@ export default function CalendarPage() {
     const startDateTimeStr = `${e.date} ${e.time_slot}`;
     const startDate = parse(startDateTimeStr, "yyyy-MM-dd h:mm a", new Date());
     const endDate = new Date(startDate.getTime() + 60 * 60 * 1000);
+    const isBlocked = (e as any).appointment_type === "blocked";
     return {
       id: e.id,
-      title: e.contact_name,
+      title: isBlocked ? `🚫 Blocked — ${e.time_slot}` : e.contact_name,
       start: startDate,
       end: endDate,
       resource: e,
@@ -236,8 +237,25 @@ export default function CalendarPage() {
   }) || [];
 
   const eventStyleGetter = (event: CalEvent) => {
+    const isBlocked = (event.resource as any).appointment_type === "blocked";
     const status = event.resource.status;
     const disp = event.resource.disposition;
+
+    if (isBlocked) {
+      return {
+        style: {
+          backgroundColor: "rgba(100, 116, 139, 0.25)",
+          border: "1px solid rgba(100,116,139,0.4)",
+          color: "rgba(200,210,220,0.7)",
+          borderRadius: "6px",
+          fontSize: "11px",
+          fontWeight: "500",
+          cursor: "pointer",
+          textDecoration: "none",
+          fontStyle: "italic",
+        },
+      };
+    }
 
     let bg = "rgba(30, 58, 138, 0.6)";
     if (disp) {

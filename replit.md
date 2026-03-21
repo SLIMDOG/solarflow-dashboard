@@ -97,7 +97,23 @@ All at `/api/`:
 - `POST /appointments/:id/check-in`
 - `POST /appointments/:id/swap`
 - `POST /appointments/:id/return-to-pool`
+- `POST /appointments/blocked` — block time slots (closer/team_lead/manager)
+- `DELETE /appointments/blocked/:id`
 - `GET /availability`, `GET/PUT /availability/my`
 - `GET /calendar`
 - `GET/POST /map/pins`, `PATCH /map/pins/:id`
 - `GET /dashboard/stats`, `GET /dashboard/standings`, `GET /dashboard/activity`
+
+## Important Implementation Notes
+
+### Body Parsing (Critical)
+`express.json()` in `app.ts` is configured with `type: ["application/json", "text/plain", "*/json", "*/*"]` and `limit: "50mb"`. This is required because the **Replit proxy strips the `Content-Type: application/json` header** from forwarded POST requests — without accepting `*/*`, `req.body` would be `undefined` for all browser-originated API calls.
+
+### Appointment Type Column
+The `appointments` table has an `appointment_type` column (text, default `"appointment"`, not null) added via DB migration. This is reflected in the Drizzle schema. Values: `"appointment"` (normal) or `"blocked"` (time-off blocks). The `contact_id` and `created_by_setter_id` columns are nullable to support blocked slots.
+
+### Availability: `day_slots` JSON
+The `closer_availability` table has a `day_slots` JSON column that maps day-of-week numbers (0=Sun, 6=Sat) to arrays of available slot strings. This takes precedence over legacy `working_days`/`available_slots` fields in the round-robin logic.
+
+### Time Slots
+All 11 fixed time slots: `"9:00 AM"` through `"7:00 PM"` (hourly). Used across appointment forms, availability grids, and round-robin logic.

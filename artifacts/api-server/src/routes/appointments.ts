@@ -19,7 +19,7 @@ async function isCloserBlockedAtSlot(closerId: number, date: string, timeSlot: s
       eq(appointmentsTable.assigned_closer_id, closerId),
       eq(appointmentsTable.date, date),
       eq(appointmentsTable.time_slot, timeSlot),
-      eq(appointmentsTable.appointment_type as any, "blocked")
+      eq(appointmentsTable.appointment_type, "blocked")
     ));
   return blocked.length > 0;
 }
@@ -96,7 +96,7 @@ async function formatAppointment(appt: typeof appointmentsTable.$inferSelect) {
     check_in_status: appt.check_in_status,
     check_in_time: appt.check_in_time?.toISOString() || null,
     notes: appt.notes,
-    appointment_type: (appt as any).appointment_type || "standard",
+    appointment_type: appt.appointment_type,
     created_at: appt.created_at.toISOString(),
     contact: contact ? {
       id: contact.id, name: contact.name, address: contact.address,
@@ -174,8 +174,9 @@ router.post("/", requireAuth, async (req: AuthRequest, res) => {
       date,
       time_slot,
       status: "new",
+      appointment_type: "appointment",
       notes: notes || null,
-    } as any).returning();
+    }).returning();
 
     await logActivity(user.id, "appointment_created", `New appointment scheduled for ${date} at ${time_slot}`, { appointment_id: appt.id });
     res.status(201).json(await formatAppointment(appt));
@@ -212,7 +213,7 @@ router.post("/blocked", requireAuth, requireRole("closer", "team_lead", "manager
           eq(appointmentsTable.assigned_closer_id, user.id),
           eq(appointmentsTable.date, date),
           eq(appointmentsTable.time_slot, slot),
-          eq(appointmentsTable.appointment_type as any, "blocked")
+          eq(appointmentsTable.appointment_type, "blocked")
         ));
         if (existing.length > 0) continue;
 
@@ -225,7 +226,7 @@ router.post("/blocked", requireAuth, requireRole("closer", "team_lead", "manager
           status: "confirmed",
           appointment_type: "blocked",
           notes: notes || "Time off",
-        } as any).returning();
+        }).returning();
         created.push(appt);
       }
     }
