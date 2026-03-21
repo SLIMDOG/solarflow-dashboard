@@ -100,7 +100,9 @@ function AppointmentDetailModal({ event, onClose }: { event: CalEvent | null; on
         >
           {/* Status / Disposition badges */}
           <div className="flex gap-2 flex-wrap">
-            <Badge className={`border ${statusColor(appt.status)}`}>{appt.status}</Badge>
+            <Badge className={`border ${statusColor(appt.status)}`}>
+              {appt.status === "completed" ? "Sits" : appt.status}
+            </Badge>
             {appt.disposition && (
               <Badge className={`border ${dispositionColor(appt.disposition)}`}>
                 {appt.disposition.replace("_", " ")}

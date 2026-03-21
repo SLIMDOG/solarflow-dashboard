@@ -112,12 +112,12 @@ export default function Dashboard() {
       filter: { label: "All Appointments" } as DrillFilter,
     },
     {
-      title: "Completed",
+      title: "Sits",
       value: stats?.completed_appointments || 0,
       icon: CheckCircle2,
       color: "text-purple-400",
       glowColor: "shadow-purple-500/20",
-      filter: { label: "Completed Appointments", status: "completed" } as DrillFilter,
+      filter: { label: "Sits", status: "completed" } as DrillFilter,
     },
     {
       title: "Sales",
@@ -133,7 +133,7 @@ export default function Dashboard() {
       icon: TrendingUp,
       color: "text-primary",
       glowColor: "shadow-primary/20",
-      filter: { label: "Completed Appointments", status: "completed" } as DrillFilter,
+      filter: { label: "Sits", status: "completed" } as DrillFilter,
     },
     {
       title: "Sit Rate",
@@ -155,7 +155,7 @@ export default function Dashboard() {
 
   const chartData = [
     { name: "New", count: stats?.new_appointments || 0 },
-    { name: "Completed", count: stats?.completed_appointments || 0 },
+    { name: "Sits", count: stats?.completed_appointments || 0 },
     { name: "Sales", count: stats?.sales || 0 },
     { name: "Canceled", count: stats?.canceled_appointments || 0 },
   ];

@@ -1,0 +1,150 @@
+Update the existing SolarFlow CRM application. Do NOT rebuild the app. Preserve all current architecture, UI styling (dark + glassmorphism), and functionality. Apply the following improvements and fixes.
+
+--------------------------------------------------
+
+1. TERMINOLOGY UPDATE (CLOSER METRICS)
+
+- Replace all instances of “Completed” (for closers) with:
+  → “Sits”
+
+Ensure:
+- Dashboard cards update
+- Calendar status (if applicable)
+- Reports and metrics reflect “Sits” instead of “Completed”
+
+--------------------------------------------------
+
+2. APPOINTMENTS TABLE SORTING
+
+Enhance the appointments table:
+
+- Allow column headers to be clickable for sorting
+
+Columns to support sorting:
+- Date/Time
+- Lead Name
+- Status
+- Assigned Closer
+
+Behavior:
+- Click once → ascending order (soonest → latest)
+- Click again → descending order
+- Add small visual indicator (arrow icon)
+
+--------------------------------------------------
+
+3. CONTACT CARD – ADD SETTER NAME
+
+On each lead/contact card:
+
+- Display:
+  → “Setter: [Name of setter who created the lead]”
+
+Placement:
+- Near top section of contact card (under or near lead details)
+
+--------------------------------------------------
+
+4. REMOVE “BOOK APPOINTMENT” BUTTON
+
+- Remove the “Book Appointment” button from the Appointments tab
+- Ensure no broken references remain
+
+--------------------------------------------------
+
+5. CLOSER SELF-GEN LEAD FLOW
+
+Allow closers to:
+
+- Create new leads from the “Leads” tab
+
+Add option during creation:
+- “Assign to myself” (checkbox or toggle)
+
+Behavior:
+- If selected:
+  → Appointment is assigned directly to that closer
+  → Bypass round robin system
+
+- If not selected:
+  → Follow normal round robin flow
+
+--------------------------------------------------
+
+6. UI COLOR + PARALLAX ENHANCEMENT
+
+Update visual styling:
+
+- Keep background dark and static
+- Change foreground elements (cards, panels) to:
+  → Slightly lighter blue tone
+
+Chips / Tags:
+- Make semi-transparent (glass effect)
+- Allow subtle background visibility through them
+
+Goal:
+- Stronger parallax illusion
+- More premium SaaS feel
+
+--------------------------------------------------
+
+7. LEAD STATUS + FILTER FIX
+
+Ensure ALL leads have a valid status assigned.
+
+Add to status dropdown:
+- “New”
+
+Fix:
+- Filters must work correctly based on status
+- No empty/null statuses allowed
+
+--------------------------------------------------
+
+8. GEO-BASED CHECK-IN FEATURE (CLOSERS)
+
+Add “Check In” button on lead/contact card.
+
+Behavior:
+- Button only becomes active if:
+  → Closer is within 50 feet of property address
+
+Implementation:
+- Use browser geolocation API
+- Compare user coordinates to property coordinates
+- Calculate distance
+
+When checked in:
+- Update lead/appointment:
+  → check_in_status = true
+  → timestamp recorded
+
+UI:
+- Disabled state if too far away
+- Show message:
+  → “You must be within 50ft to check in”
+
+--------------------------------------------------
+
+9. GENERAL UX IMPROVEMENTS
+
+- Ensure all new features integrate cleanly
+- Maintain consistent styling
+- No dead clicks or broken interactions
+- Smooth animations for all interactions
+
+--------------------------------------------------
+
+PRIORITY ORDER:
+
+1. Fix sorting + status filtering
+2. Add check-in functionality
+3. Implement closer self-gen flow
+4. Update UI colors + chips
+5. Add setter name to contact card
+6. Remove unused button
+
+--------------------------------------------------
+
+This update should improve usability, accuracy of data, and overall experience for both setters and closers in real-world sales scenarios.

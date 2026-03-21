@@ -1,13 +1,16 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { contactsTable } from "@workspace/db";
-import { eq, like, and, sql } from "drizzle-orm";
+import { contactsTable, usersTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
 import { requireAuth, AuthRequest } from "../lib/auth.js";
 import { logActivity } from "../lib/activity.js";
 
 const router = Router();
 
-function formatContact(c: typeof contactsTable.$inferSelect) {
+function formatContact(
+  c: typeof contactsTable.$inferSelect,
+  setterName?: string | null
+) {
   return {
     id: c.id,
     name: c.name,
@@ -23,6 +26,7 @@ function formatContact(c: typeof contactsTable.$inferSelect) {
     latitude: c.latitude,
     longitude: c.longitude,
     created_by: c.created_by,
+    created_by_name: setterName || null,
     created_at: c.created_at.toISOString(),
   };
 }
@@ -45,14 +49,21 @@ router.get("/", requireAuth, async (req: AuthRequest, res) => {
       );
     }
     if (disposition) {
-      contacts = contacts.filter(c => c.disposition === disposition);
+      if (disposition === "new") {
+        contacts = contacts.filter(c => c.disposition === null);
+      } else {
+        contacts = contacts.filter(c => c.disposition === disposition);
+      }
     }
 
     const total = contacts.length;
     const paginated = contacts.slice(offset, offset + limitNum);
 
+    const users = await db.select().from(usersTable);
+    const userMap = new Map(users.map(u => [u.id, u.name]));
+
     res.json({
-      contacts: paginated.map(formatContact),
+      contacts: paginated.map(c => formatContact(c, c.created_by ? userMap.get(c.created_by) : null)),
       total,
       page: pageNum,
       limit: limitNum,
@@ -85,7 +96,9 @@ router.post("/", requireAuth, async (req: AuthRequest, res) => {
       created_by: req.user!.id,
     }).returning();
     await logActivity(req.user!.id, "contact_created", `Created contact: ${name}`, { contact_id: contact.id });
-    res.status(201).json(formatContact(contact));
+
+    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.user!.id));
+    res.status(201).json(formatContact(contact, user?.name || null));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Internal Server Error" });
@@ -100,7 +113,10 @@ router.get("/:id", requireAuth, async (req, res) => {
       res.status(404).json({ error: "Not Found" });
       return;
     }
-    res.json(formatContact(contact));
+    const [user] = contact.created_by
+      ? await db.select().from(usersTable).where(eq(usersTable.id, contact.created_by))
+      : [null];
+    res.json(formatContact(contact, user?.name || null));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Internal Server Error" });
@@ -119,7 +135,59 @@ router.patch("/:id", requireAuth, async (req: AuthRequest, res) => {
       res.status(404).json({ error: "Not Found" });
       return;
     }
-    res.json(formatContact(contact));
+    const [user] = contact.created_by
+      ? await db.select().from(usersTable).where(eq(usersTable.id, contact.created_by))
+      : [null];
+    res.json(formatContact(contact, user?.name || null));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+});
+
+router.post("/:id/check-in", requireAuth, async (req: AuthRequest, res) => {
+  const id = parseInt(req.params.id);
+  const { latitude, longitude } = req.body;
+
+  if (latitude === undefined || longitude === undefined) {
+    res.status(400).json({ error: "Bad Request", message: "latitude and longitude required" });
+    return;
+  }
+
+  try {
+    const [contact] = await db.select().from(contactsTable).where(eq(contactsTable.id, id));
+    if (!contact) {
+      res.status(404).json({ error: "Not Found" });
+      return;
+    }
+
+    if (!contact.latitude || !contact.longitude) {
+      res.status(400).json({ error: "No Location", message: "This lead does not have coordinates stored. Ask your setter to add a location." });
+      return;
+    }
+
+    const R = 6371000;
+    const dLat = ((contact.latitude - latitude) * Math.PI) / 180;
+    const dLon = ((contact.longitude - longitude) * Math.PI) / 180;
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos((latitude * Math.PI) / 180) *
+        Math.cos((contact.latitude * Math.PI) / 180) *
+        Math.sin(dLon / 2) ** 2;
+    const distance = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+    const FIFTY_FEET_IN_METERS = 15.24;
+    if (distance > FIFTY_FEET_IN_METERS) {
+      res.status(400).json({
+        error: "Too Far",
+        distance: Math.round(distance),
+        message: `You are ${Math.round(distance)}m away. Must be within 50 feet (${FIFTY_FEET_IN_METERS}m).`,
+      });
+      return;
+    }
+
+    await logActivity(req.user!.id, "check_in", `Checked in at lead: ${contact.name}`, { contact_id: id });
+    res.json({ success: true, distance: Math.round(distance), message: "Checked in successfully!" });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Internal Server Error" });
