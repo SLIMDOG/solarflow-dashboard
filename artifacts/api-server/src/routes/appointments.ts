@@ -160,9 +160,14 @@ router.post("/", requireAuth, async (req: AuthRequest, res) => {
     return;
   }
 
+  if (self_assign && user.role !== "closer" && user.role !== "owner") {
+    res.status(403).json({ error: "Forbidden", message: "Only closers and owners can self-assign follow-up appointments" });
+    return;
+  }
+
   try {
     let closerId: number | null = null;
-    if (self_assign && user.role === "closer") {
+    if (self_assign && (user.role === "closer" || user.role === "owner")) {
       closerId = user.id;
     } else {
       closerId = await getNextCloserRoundRobin(date, time_slot);

@@ -28,6 +28,7 @@ const ROLE_LABELS: Record<string, string> = {
   closer: "Closer",
   team_lead: "Team Lead",
   manager: "Manager",
+  owner: "Owner",
 };
 
 const TEAM_LABELS: Record<string, string> = {
@@ -37,6 +38,7 @@ const TEAM_LABELS: Record<string, string> = {
 
 function getRoleBadge(role: string) {
   switch (role) {
+    case "owner": return <Badge className="bg-amber-500/15 text-amber-300 border-amber-500/25 backdrop-blur-sm">Owner</Badge>;
     case "manager": return <Badge className="bg-red-500/15 text-red-300 border-red-500/25 backdrop-blur-sm">Manager</Badge>;
     case "team_lead": return <Badge className="bg-purple-500/15 text-purple-300 border-purple-500/25 backdrop-blur-sm">Team Lead</Badge>;
     case "closer": return <Badge className="bg-blue-500/15 text-blue-300 border-blue-500/25 backdrop-blur-sm">Closer</Badge>;
@@ -486,6 +488,7 @@ function InviteDialog({
                   <SelectItem value="closer">Closer</SelectItem>
                   <SelectItem value="team_lead">Team Lead</SelectItem>
                   <SelectItem value="manager">Manager</SelectItem>
+                  <SelectItem value="owner">Owner</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -695,6 +698,7 @@ function EditUserDialog({ user, users, onClose }: { user: User; users: User[]; o
                   <SelectItem value="closer">Closer</SelectItem>
                   <SelectItem value="team_lead">Team Lead</SelectItem>
                   <SelectItem value="manager">Manager</SelectItem>
+                  <SelectItem value="owner">Owner</SelectItem>
                 </SelectContent>
               </Select>
             </div>

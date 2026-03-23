@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useParams, Link } from "wouter";
+import { useAuth } from "@/hooks/use-auth";
 import { useGetContact, useUpdateContact, useCreateAppointment } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -53,9 +54,12 @@ function dispositionLabel(d?: string | null) {
 
 export default function ContactDetail() {
   const { id } = useParams();
+  const { user } = useAuth();
   const { data: contact, isLoading } = useGetContact(Number(id));
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isFollowUpOpen, setIsFollowUpOpen] = useState(false);
+
+  const canScheduleFollowUp = user?.role === "closer" || user?.role === "owner";
 
   if (isLoading) {
     return (
@@ -89,12 +93,14 @@ export default function ContactDetail() {
         >
           <Edit className="w-4 h-4 mr-2" /> Edit Lead
         </Button>
-        <Button
-          className="bg-purple-500/20 text-purple-300 hover:bg-purple-500/30 rounded-xl border border-purple-500/20"
-          onClick={() => setIsFollowUpOpen(true)}
-        >
-          <CalendarPlus className="w-4 h-4 mr-2" /> Follow-Up
-        </Button>
+        {canScheduleFollowUp && (
+          <Button
+            className="bg-purple-500/20 text-purple-300 hover:bg-purple-500/30 rounded-xl border border-purple-500/20"
+            onClick={() => setIsFollowUpOpen(true)}
+          >
+            <CalendarPlus className="w-4 h-4 mr-2" /> Follow-Up
+          </Button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

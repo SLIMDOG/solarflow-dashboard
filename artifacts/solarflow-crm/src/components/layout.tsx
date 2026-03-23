@@ -146,13 +146,13 @@ export function Layout({ children }: LayoutProps) {
   if (!user) return <>{children}</>;
 
   const navItems = [
-    { name: "Dashboard",       href: "/dashboard",    icon: LayoutDashboard, roles: ["setter", "closer", "team_lead", "manager"] },
-    { name: "Leads",           href: "/contacts",     icon: Contact2,        roles: ["setter", "closer", "team_lead", "manager"] },
-    { name: "Appointments",    href: "/appointments", icon: CalendarDays,    roles: ["setter", "closer", "team_lead", "manager"] },
-    { name: "Calendar",        href: "/calendar",     icon: Calendar,        roles: ["setter", "closer", "team_lead", "manager"] },
-    { name: "Canvassing Map",  href: "/map",          icon: MapIcon,         roles: ["setter", "team_lead", "manager"] },
+    { name: "Dashboard",       href: "/dashboard",    icon: LayoutDashboard, roles: ["setter", "closer", "team_lead", "manager", "owner"] },
+    { name: "Leads",           href: "/contacts",     icon: Contact2,        roles: ["setter", "closer", "team_lead", "manager", "owner"] },
+    { name: "Appointments",    href: "/appointments", icon: CalendarDays,    roles: ["setter", "closer", "team_lead", "manager", "owner"] },
+    { name: "Calendar",        href: "/calendar",     icon: Calendar,        roles: ["setter", "closer", "team_lead", "manager", "owner"] },
+    { name: "Canvassing Map",  href: "/map",          icon: MapIcon,         roles: ["setter", "team_lead", "manager", "owner"] },
     { name: "My Availability", href: "/availability", icon: Settings,        roles: ["closer"] },
-    { name: "Team Management", href: "/users",        icon: Users,           roles: ["manager"] },
+    { name: "Team Management", href: "/users",        icon: Users,           roles: ["manager", "owner"] },
   ];
 
   const allowedNavItems = navItems.filter(item => item.roles.includes(user.role));
