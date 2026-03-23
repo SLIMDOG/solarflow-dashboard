@@ -57,22 +57,33 @@ artifacts-monorepo/
 ## Key Features
 
 1. **JWT Auth** with role-based access control
-2. **Contact/Lead Management** — card grid with search, dispositions, image support
-3. **Appointment Scheduling** — 11 fixed time slots, auto round-robin closer assignment
-4. **Calendar** — day/week/month views, color-coded by status/disposition
-5. **Geo Check-In** — browser geolocation, 50-foot radius enforcement
-6. **Canvassing Map** — OpenStreetMap, click-to-pin, status tracking
-7. **Availability** — closers set working days and available time slots
-8. **Dashboard** — KPI cards, closer/setter standings, activity feed
+2. **Contact/Lead Management** — card grid with debounced search, 7-option dispositions, newest-first sort
+3. **Lead Edit** — full edit modal on detail page with all fields + disposition, no appointment created
+4. **Appointment Scheduling** — 11 fixed time slots, auto round-robin closer assignment
+5. **Follow-Up Appointments** — self-assigned button on detail page, skips round-robin
+6. **Calendar** — day/week/month views, color-coded by status/disposition
+7. **Geo Check-In** — browser geolocation, 50-foot radius enforcement
+8. **Canvassing Map** — OpenStreetMap, click-to-pin, status tracking
+9. **Availability** — closers set working days and available time slots
+10. **Dashboard** — KPI cards, closer/setter standings, activity feed
+11. **In-App Notifications** — bell icon with unread count, dropdown, auto-refresh every 30s
+12. **Mobile UX** — hamburger menu with slide-in drawer, responsive layout
+13. **Invite System** — token-based invite links, signup page with prefill, auto-login
+
+## Disposition Values
+
+`lead_no_show`, `lead_cancelled_door`, `lead_cancelled_before`, `pitched_no_prop`, `pitched_prop`, `not_pitched`, `follow_up`
 
 ## DB Schema
 
-- `users` — roles: setter, closer, team_lead, manager
+- `users` — roles: setter, closer, team_lead, manager; columns: team_type, manager_id, team_lead_id
 - `contacts` — leads with geolocation support
 - `appointments` — scheduling with round-robin assignment
 - `closer_availability` — per-closer day/slot availability
 - `map_pins` — canvassing map interactions
 - `activity` — audit log for all actions
+- `invite_tokens` — token-based onboarding invites (48h expiry)
+- `notifications` — per-user in-app notification feed
 
 ## Running Locally
 
@@ -103,6 +114,10 @@ All at `/api/`:
 - `GET /calendar`
 - `GET/POST /map/pins`, `PATCH /map/pins/:id`
 - `GET /dashboard/stats`, `GET /dashboard/standings`, `GET /dashboard/activity`
+- `GET /notifications`, `GET /notifications/unread-count`
+- `PATCH /notifications/:id/read`, `POST /notifications/read-all`
+- `GET/POST /invites`, `GET /invites/:token`, `POST /invites/:id/resend`, `DELETE /invites/:id`
+- `POST /auth/signup` — public signup from invite token
 
 ## Important Implementation Notes
 

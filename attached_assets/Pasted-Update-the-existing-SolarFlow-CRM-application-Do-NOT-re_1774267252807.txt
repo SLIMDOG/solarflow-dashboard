@@ -1,0 +1,180 @@
+Update the existing SolarFlow CRM application. Do NOT rebuild the app. Preserve all current architecture, authentication system, and UI styling. Apply the following improvements, features, and optimizations.
+
+--------------------------------------------------
+
+1. EMAIL INVITE AUTOMATION
+
+Replace “Copy Invite Link” with automatic email sending.
+
+- Send invite email automatically on submit
+- Include signup link with token
+- Use email service (Resend, SendGrid, or SMTP)
+- Show confirmation: “Invite sent successfully”
+
+--------------------------------------------------
+
+2. ADD AVAILABILITY FOR CLOSER MANAGERS
+
+- Allow role "closer_manager" to set weekly availability
+- Include them in round robin if enabled
+
+--------------------------------------------------
+
+3. FIX LEAD EDIT FUNCTIONALITY
+
+- Clicking “Edit” opens editable form
+- Pre-fill all data
+- Replace “Schedule” button with:
+  → “Save Changes”
+
+Behavior:
+- Save changes only
+- Do NOT create new appointment
+- Do NOT trigger round robin
+
+--------------------------------------------------
+
+4. GEO CHECK-IN FEATURE
+
+- Add “Check In” button on lead card
+
+Logic:
+- Compare user location vs property coordinates
+- Enable only if within 50ft
+
+On success:
+- Save check_in_status
+- Save timestamp + user_id
+
+--------------------------------------------------
+
+5. DEFAULT LEAD SORTING
+
+- Default = newest → oldest
+- Allow user sorting override
+
+--------------------------------------------------
+
+6. MOBILE UX IMPROVEMENT
+
+- Convert sidebar to hamburger menu on mobile
+- Full-width content on mobile
+- Smooth slide-in menu
+
+--------------------------------------------------
+
+7. DISPOSITION OPTIONS UPDATE
+
+Replace with:
+
+- Lead No Show
+- Lead Cancelled At the Door
+- Lead Cancelled Before Appointment
+- Pitched - No Prop Shown
+- Pitched - Prop Shown
+- Not Pitched
+- Follow Up
+
+--------------------------------------------------
+
+8. FOLLOW-UP APPOINTMENT FEATURE
+
+- Add “Schedule Follow-Up” button on lead card
+
+Behavior:
+- Create new appointment
+- Assign to same closer
+- Skip round robin
+
+--------------------------------------------------
+
+9. 🔔 NOTIFICATION SYSTEM (NEW)
+
+Implement real-time notifications:
+
+A. In-App Notifications:
+- Bell icon in top navigation
+- Show unread count
+- Dropdown with recent activity
+
+Trigger notifications for:
+- New lead assigned
+- Appointment scheduled
+- Follow-up created
+- Check-in completed
+
+B. Email Notifications (optional toggle per user):
+- Send email when:
+  - Lead assigned
+  - Appointment reminder (24h before)
+  - Follow-up scheduled
+
+--------------------------------------------------
+
+10. 📊 PERFORMANCE DASHBOARDS (NEW)
+
+Create role-based dashboards:
+
+FOR CLOSERS:
+- Total appointments
+- Sits
+- Close rate
+- Revenue (if available)
+- Follow-ups
+
+FOR SETTERS:
+- Leads created
+- Appointments set
+- Sit rate
+
+FOR MANAGERS:
+- Team performance overview
+- Leaderboards
+- Conversion rates
+
+Features:
+- Filter by date range
+- Filter by user/team
+- Graphs (line, bar charts)
+
+--------------------------------------------------
+
+11. ⚡ SPEED OPTIMIZATION (CRITICAL)
+
+Improve performance:
+
+- Lazy load pages/components
+- Optimize API calls (avoid duplicate requests)
+- Add loading skeletons/spinners
+- Cache frequently used data
+- Optimize database queries
+- Debounce search/filter inputs
+
+Frontend:
+- Minimize re-renders
+- Use efficient state management
+
+--------------------------------------------------
+
+12. GENERAL UX IMPROVEMENTS
+
+- No dead clicks
+- Smooth animations
+- Prevent duplicate actions
+- Maintain glassmorphism design
+
+--------------------------------------------------
+
+PRIORITY ORDER:
+
+1. Fix lead edit functionality
+2. Add notification system
+3. Implement dashboards
+4. Improve mobile UX
+5. Add check-in + follow-up
+6. Optimize performance
+7. Update disposition + sorting
+
+--------------------------------------------------
+
+This update should transform the CRM into a high-performance, production-ready system with real-time feedback, analytics, and scalability for a growing sales team.

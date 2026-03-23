@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useListContacts, useCreateContact, useCreateAppointment } from "@workspace/api-client-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -24,13 +24,31 @@ const ALL_TIME_SLOTS = [
   "5:00 PM", "6:00 PM", "7:00 PM",
 ];
 
+const DISPOSITION_LABELS: Record<string, string> = {
+  lead_no_show:          "No Show",
+  lead_cancelled_door:   "Cancelled @ Door",
+  lead_cancelled_before: "Cancelled Before",
+  pitched_no_prop:       "No Prop Shown",
+  pitched_prop:          "Prop Shown",
+  not_pitched:           "Not Pitched",
+  follow_up:             "Follow Up",
+  sale:                  "Sale",
+  no_sale:               "No Sale",
+};
+
+const DISPOSITION_COLORS: Record<string, string> = {
+  lead_no_show:          "bg-red-500/15 text-red-300 border border-red-500/25",
+  lead_cancelled_door:   "bg-orange-500/15 text-orange-300 border border-orange-500/25",
+  lead_cancelled_before: "bg-orange-500/15 text-orange-300 border border-orange-500/25",
+  pitched_no_prop:       "bg-yellow-500/15 text-yellow-300 border border-yellow-500/25",
+  pitched_prop:          "bg-blue-500/15 text-blue-300 border border-blue-500/25",
+  not_pitched:           "bg-gray-500/15 text-gray-300 border border-gray-500/25",
+  follow_up:             "bg-purple-500/15 text-purple-300 border border-purple-500/25",
+  sale:                  "bg-green-500/15 text-green-300 border border-green-500/25",
+  no_sale:               "bg-red-500/15 text-red-300 border border-red-500/25",
+};
+
 function getDispositionBadge(disp?: string | null) {
-  const colors: Record<string, string> = {
-    sale: "bg-green-500/15 text-green-300 border border-green-500/25",
-    no_sale: "bg-red-500/15 text-red-300 border border-red-500/25",
-    follow_up: "bg-orange-500/15 text-orange-300 border border-orange-500/25",
-    not_home: "bg-yellow-500/15 text-yellow-300 border border-yellow-500/25",
-  };
   if (!disp) {
     return (
       <span className="px-2 py-0.5 rounded-md text-xs backdrop-blur-sm bg-blue-500/10 text-blue-300 border border-blue-500/20">
@@ -38,9 +56,11 @@ function getDispositionBadge(disp?: string | null) {
       </span>
     );
   }
+  const cls = DISPOSITION_COLORS[disp] || "bg-white/10 text-white/60 border border-white/10";
+  const label = DISPOSITION_LABELS[disp] || disp.replace(/_/g, " ");
   return (
-    <span className={`px-2 py-0.5 rounded-md text-xs font-medium uppercase tracking-wider backdrop-blur-sm ${colors[disp] || "bg-white/10 text-white/60 border border-white/10"}`}>
-      {disp.replace(/_/g, " ")}
+    <span className={`px-2 py-0.5 rounded-md text-xs font-medium uppercase tracking-wider backdrop-blur-sm ${cls}`}>
+      {label}
     </span>
   );
 }
@@ -226,13 +246,19 @@ export default function LeadsList() {
   const [, navigate] = useLocation();
   const { user } = useAuth();
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [disposition, setDisposition] = useState<string>("all");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   const isCloser = user?.role === "closer";
 
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(t);
+  }, [search]);
+
   const { data, isLoading } = useListContacts({
-    search: search || undefined,
+    search: debouncedSearch || undefined,
     disposition: disposition !== "all" ? disposition : undefined,
     limit: 50,
   });
@@ -268,11 +294,14 @@ export default function LeadsList() {
           </SelectTrigger>
           <SelectContent className="bg-popover border-white/10">
             <SelectItem value="all">All Statuses</SelectItem>
-            <SelectItem value="new">New</SelectItem>
-            <SelectItem value="sale">Sale</SelectItem>
-            <SelectItem value="no_sale">No Sale</SelectItem>
+            <SelectItem value="new">New (No Disposition)</SelectItem>
+            <SelectItem value="lead_no_show">Lead No Show</SelectItem>
+            <SelectItem value="lead_cancelled_door">Lead Cancelled At the Door</SelectItem>
+            <SelectItem value="lead_cancelled_before">Lead Cancelled Before Appt</SelectItem>
+            <SelectItem value="pitched_no_prop">Pitched - No Prop Shown</SelectItem>
+            <SelectItem value="pitched_prop">Pitched - Prop Shown</SelectItem>
+            <SelectItem value="not_pitched">Not Pitched</SelectItem>
             <SelectItem value="follow_up">Follow Up</SelectItem>
-            <SelectItem value="not_home">Not Home</SelectItem>
           </SelectContent>
         </Select>
       </div>

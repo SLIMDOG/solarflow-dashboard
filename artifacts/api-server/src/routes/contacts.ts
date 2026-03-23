@@ -56,6 +56,8 @@ router.get("/", requireAuth, async (req: AuthRequest, res) => {
       }
     }
 
+    contacts.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+
     const total = contacts.length;
     const paginated = contacts.slice(offset, offset + limitNum);
 

@@ -4,6 +4,7 @@ import { appointmentsTable, contactsTable, usersTable, closerAvailabilityTable }
 import { eq, and } from "drizzle-orm";
 import { requireAuth, requireRole, AuthRequest } from "../lib/auth.js";
 import { logActivity } from "../lib/activity.js";
+import { notify } from "../lib/notify.js";
 
 const router = Router();
 
@@ -179,6 +180,18 @@ router.post("/", requireAuth, async (req: AuthRequest, res) => {
     }).returning();
 
     await logActivity(user.id, "appointment_created", `New appointment scheduled for ${date} at ${time_slot}`, { appointment_id: appt.id });
+
+    if (closerId && closerId !== user.id) {
+      const [contact] = contact_id ? await db.select().from(contactsTable).where(eq(contactsTable.id, contact_id)) : [null];
+      await notify(
+        closerId,
+        "appointment_assigned",
+        "New Appointment Assigned",
+        `You have a new appointment on ${date} at ${time_slot}${contact ? ` — ${contact.name}` : ""}`,
+        { appointment_id: appt.id, contact_id }
+      );
+    }
+
     res.status(201).json(await formatAppointment(appt));
   } catch (err) {
     console.error(err);
