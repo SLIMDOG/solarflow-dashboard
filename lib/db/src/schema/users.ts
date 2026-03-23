@@ -13,6 +13,7 @@ export const usersTable = pgTable("users", {
   role: roleEnum("role").notNull(),
   team_type: teamTypeEnum("team_type"),
   manager_id: integer("manager_id"),
+  team_lead_id: integer("team_lead_id"),
   created_at: timestamp("created_at").defaultNow().notNull(),
 });
 

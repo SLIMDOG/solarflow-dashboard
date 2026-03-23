@@ -8,6 +8,7 @@ import availabilityRouter from "./availability.js";
 import calendarRouter from "./calendar.js";
 import mapRouter from "./map.js";
 import dashboardRouter from "./dashboard.js";
+import invitesRouter from "./invites.js";
 
 const router = Router();
 
@@ -20,5 +21,6 @@ router.use("/availability", availabilityRouter);
 router.use("/calendar", calendarRouter);
 router.use("/map", mapRouter);
 router.use("/dashboard", dashboardRouter);
+router.use("/invites", invitesRouter);
 
 export default router;

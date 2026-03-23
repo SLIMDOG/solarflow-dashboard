@@ -18,6 +18,7 @@ import MapPage from "@/pages/map";
 import AvailabilityPage from "@/pages/availability";
 import UsersPage from "@/pages/users";
 import NotFound from "@/pages/not-found";
+import SignupPage from "@/pages/signup";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -83,6 +84,7 @@ function Router() {
     <Switch>
       <Route path="/" component={RootRedirect} />
       <Route path="/login" component={Login} />
+      <Route path="/signup" component={SignupPage} />
       <Route path="/dashboard" component={ProtectedDashboard} />
       <Route path="/contacts" component={ProtectedContacts} />
       <Route path="/contacts/:id" component={ProtectedContactDetail} />

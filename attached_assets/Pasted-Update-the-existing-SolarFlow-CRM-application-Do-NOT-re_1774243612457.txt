@@ -1,0 +1,169 @@
+Update the existing SolarFlow CRM application. Do NOT rebuild the app. Extend the current invite-based onboarding system to support one-click invite + role assignment + team assignment + manager assignment.
+
+--------------------------------------------------
+
+1. ENHANCED INVITE SYSTEM (ADMIN TOOL)
+
+Update “Invite User” flow to include full assignment before sending invite.
+
+Invite form fields:
+- Email (required)
+- First Name (optional)
+- Last Name (optional)
+- Role (dropdown):
+  - Setter
+  - Closer
+  - Team Lead
+  - Manager
+- Team Type (dropdown):
+  - Setter Team
+  - Closer Team
+- Assign Manager (dropdown of existing users)
+- Assign Team Lead (optional dropdown)
+
+--------------------------------------------------
+
+2. INVITE TOKEN DATABASE UPDATE
+
+Update invite_tokens table to include:
+
+- id
+- email
+- token
+- role
+- team_type
+- manager_id
+- team_lead_id
+- first_name (optional)
+- last_name (optional)
+- expires_at
+- used (boolean)
+
+--------------------------------------------------
+
+3. EMAIL INVITE FLOW
+
+Send invite email containing:
+- Welcome message
+- “Complete Your Account Setup” button
+- Unique link:
+  → /signup?token=UNIQUE_TOKEN
+
+--------------------------------------------------
+
+4. SIGNUP PAGE (SMART PREFILL)
+
+When user opens invite link:
+
+- Pre-fill:
+  - Email
+  - First Name (if provided)
+  - Last Name (if provided)
+
+User completes:
+- Phone number
+- Password
+
+--------------------------------------------------
+
+5. ACCOUNT CREATION LOGIC
+
+On signup:
+
+- Validate token
+- Hash password (bcrypt)
+- Create user with:
+  - role (from invite)
+  - team_type (from invite)
+  - manager_id
+  - team_lead_id
+
+- Mark invite as used
+- Auto-login user
+- Redirect to dashboard
+
+--------------------------------------------------
+
+6. ONE-CLICK ASSIGNMENT (CORE FEATURE)
+
+Ensure that when admin sends invite:
+
+- User is already assigned to:
+  - Role
+  - Team
+  - Manager
+  - Team Lead
+
+NO additional setup required after signup
+
+--------------------------------------------------
+
+7. USER MANAGEMENT PANEL (ADMIN)
+
+Create or enhance “Team Management” page:
+
+Admin can:
+- View all users
+- Edit user:
+  - Role
+  - Team Type
+  - Manager
+  - Team Lead
+
+- Promote/demote users easily
+- Reassign teams
+
+--------------------------------------------------
+
+8. ROLE CHANGE SYSTEM
+
+When role/team is updated:
+- Changes apply immediately
+- UI updates dynamically
+- Permissions update instantly
+
+--------------------------------------------------
+
+9. INVITE STATUS MANAGEMENT
+
+Admin panel should show:
+
+- Pending invites
+- Accepted invites
+- Expired invites
+
+Allow:
+- Resend invite
+- Cancel invite
+
+--------------------------------------------------
+
+10. SECURITY + VALIDATION
+
+- Invite tokens expire after 48 hours
+- Token usable only once
+- Email must be unique
+- Validate all fields
+
+--------------------------------------------------
+
+11. UI/UX REQUIREMENTS
+
+- Clean modal or page for invite flow
+- Dropdowns for role, team, manager
+- Match existing dark + glassmorphism design
+- Smooth transitions
+
+--------------------------------------------------
+
+PRIORITY:
+
+1. Enhanced invite form (role + team + manager)
+2. Signup logic with prefilled data
+3. Auto-assignment on account creation
+4. Admin user management panel
+5. Invite tracking system
+
+--------------------------------------------------
+
+This system should allow admins to onboard new users in one step, with all roles and team assignments handled before the user even logs in.
