@@ -1,0 +1,162 @@
+Update the existing SolarFlow CRM application. Do NOT rebuild the app. Preserve all current functionality, authentication, and UI. Apply the following role-based permission updates AND reset the database for fresh onboarding.
+
+--------------------------------------------------
+
+1. FOLLOW-UP BUTTON PERMISSIONS
+
+Restrict visibility of “Schedule Follow-Up” button on lead/contact card.
+
+ONLY allow visibility for:
+- Closers
+
+Do NOT show this button for:
+- Setters
+- Team Leads
+- Managers
+
+Implementation:
+- Use role-based conditional rendering in UI
+- Also enforce backend validation:
+  → Only authorized roles can create follow-up appointments
+
+--------------------------------------------------
+
+2. ADD NEW ROLE: OWNER
+
+Create a new user role:
+→ “Owner”
+
+Owner permissions:
+- Full system access
+- Can view ALL data (leads, appointments, users, dashboards)
+- Can create/edit/delete users
+- Can assign roles, teams, managers
+- Can access all dashboards and reports
+- Can override all restrictions
+
+--------------------------------------------------
+
+3. OWNER ROLE ACCESS CONTROL
+
+Ensure Owner:
+- Bypasses all role restrictions
+- Has access to:
+  - All leads
+  - All appointments
+  - All users
+  - All dashboards
+  - Invite system
+  - User management
+
+--------------------------------------------------
+
+4. USER MANAGEMENT UPDATE
+
+Update role dropdown options to include ONLY:
+- Setter
+- Closer
+- Team Lead
+- Manager
+- Owner
+
+Ensure:
+- Roles save correctly
+- Permissions update immediately
+
+--------------------------------------------------
+
+5. REMOVE “CLOSER MANAGER” ROLE COMPLETELY
+
+- Remove from:
+  - Role dropdowns
+  - Database references
+  - Permission checks
+  - UI labels
+
+- Convert any existing “Closer Manager” users:
+  → Change role to “Manager”
+
+--------------------------------------------------
+
+6. DATABASE RESET FOR CLEAN ONBOARDING (CRITICAL)
+
+Reset system data while preserving admin access.
+
+DO THE FOLLOWING:
+
+A. USERS TABLE:
+- KEEP your current user (the one logged in)
+- Ensure your user remains:
+  → role = "manager"
+
+- DELETE all other users
+
+--------------------------------------------------
+
+B. LEADS TABLE:
+- DELETE ALL records
+
+--------------------------------------------------
+
+C. APPOINTMENTS TABLE:
+- DELETE ALL records
+
+--------------------------------------------------
+
+D. CANVASSING / MAP DATA:
+- DELETE ALL records
+
+--------------------------------------------------
+
+E. INVITES TABLE:
+- DELETE ALL pending/old invites
+
+--------------------------------------------------
+
+IMPORTANT:
+- Do NOT delete your own user account
+- Do NOT break authentication system
+- Ensure system still logs in properly after reset
+
+--------------------------------------------------
+
+7. PREP FOR OWNER ROLE TRANSITION
+
+After reset:
+- Allow your current account to:
+  → Be manually changed to "Owner" via user management
+
+- Ensure once updated:
+  → Full Owner permissions apply immediately
+
+--------------------------------------------------
+
+8. UI DISPLAY FOR OWNER
+
+- Show “Owner” badge
+- Ensure full navigation access
+- No restricted sections
+
+--------------------------------------------------
+
+9. BACKEND VALIDATION
+
+Update all permission checks:
+
+- If role === "owner":
+  → allow all actions
+  → bypass restrictions
+
+--------------------------------------------------
+
+PRIORITY:
+
+1. Reset database safely
+2. Preserve current user
+3. Add Owner role
+4. Remove Closer Manager role
+5. Update permissions
+
+--------------------------------------------------
+
+This update should reset the CRM to a clean state, preserve admin control, and prepare the system for real team onboarding using the new invite system.

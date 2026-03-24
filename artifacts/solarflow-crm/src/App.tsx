@@ -52,7 +52,7 @@ function ProtectedRoute({ component: Component, allowedRoles }: { component: any
 
   if (!isAuthenticated) return null;
 
-  if (allowedRoles && user && !allowedRoles.includes(user.role)) {
+  if (allowedRoles && user && user.role !== "owner" && !allowedRoles.includes(user.role)) {
     return (
       <div className="flex flex-col items-center justify-center h-full text-center p-8">
         <h2 className="text-2xl font-bold text-white mb-2">Access Denied</h2>
@@ -75,9 +75,9 @@ const ProtectedContacts = () => <ProtectedRoute component={ContactsList} />;
 const ProtectedContactDetail = () => <ProtectedRoute component={ContactDetail} />;
 const ProtectedAppointments = () => <ProtectedRoute component={AppointmentsList} />;
 const ProtectedCalendar = () => <ProtectedRoute component={CalendarPage} />;
-const ProtectedMap = () => <ProtectedRoute component={MapPage} allowedRoles={["setter", "team_lead", "manager"]} />;
+const ProtectedMap = () => <ProtectedRoute component={MapPage} allowedRoles={["setter", "team_lead", "manager", "owner"]} />;
 const ProtectedAvailability = () => <ProtectedRoute component={AvailabilityPage} allowedRoles={["closer"]} />;
-const ProtectedUsers = () => <ProtectedRoute component={UsersPage} allowedRoles={["manager"]} />;
+const ProtectedUsers = () => <ProtectedRoute component={UsersPage} allowedRoles={["manager", "owner"]} />;
 
 function Router() {
   return (
