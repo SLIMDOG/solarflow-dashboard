@@ -14,6 +14,7 @@ export const usersTable = pgTable("users", {
   team_type: teamTypeEnum("team_type"),
   manager_id: integer("manager_id"),
   team_lead_id: integer("team_lead_id"),
+  phone_number: text("phone_number"),
   created_at: timestamp("created_at").defaultNow().notNull(),
 });
 

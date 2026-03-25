@@ -5,6 +5,7 @@ import { eq, and } from "drizzle-orm";
 import { requireAuth, requireRole, AuthRequest } from "../lib/auth.js";
 import { logActivity } from "../lib/activity.js";
 import { notify } from "../lib/notify.js";
+import { sendSms, smsEnabled } from "../lib/sms.js";
 
 const router = Router();
 
@@ -160,17 +161,21 @@ router.post("/", requireAuth, async (req: AuthRequest, res) => {
     return;
   }
 
-  if (self_assign && user.role !== "closer" && user.role !== "owner") {
-    res.status(403).json({ error: "Forbidden", message: "Only closers and owners can self-assign follow-up appointments" });
+  if (self_assign && user.role !== "closer" && user.role !== "owner" && user.role !== "manager") {
+    res.status(403).json({ error: "Forbidden", message: "Only closers, managers, and owners can self-assign appointments" });
     return;
   }
 
   try {
     let closerId: number | null = null;
-    if (self_assign && (user.role === "closer" || user.role === "owner")) {
+    if (self_assign && (user.role === "closer" || user.role === "owner" || user.role === "manager")) {
       closerId = user.id;
     } else {
       closerId = await getNextCloserRoundRobin(date, time_slot);
+      if (closerId === null) {
+        res.status(409).json({ error: "No Availability", message: "No closers are available at this date and time. Please choose a different slot." });
+        return;
+      }
     }
 
     const [appt] = await db.insert(appointmentsTable).values({
@@ -195,6 +200,19 @@ router.post("/", requireAuth, async (req: AuthRequest, res) => {
         `You have a new appointment on ${date} at ${time_slot}${contact ? ` — ${contact.name}` : ""}`,
         { appointment_id: appt.id, contact_id }
       );
+      if (smsEnabled()) {
+        try {
+          const [closer] = await db.select().from(usersTable).where(eq(usersTable.id, closerId));
+          if (closer?.phone_number) {
+            await sendSms(
+              closer.phone_number,
+              `SolarFlow: New appointment assigned — ${date} at ${time_slot}${contact ? ` with ${contact.name}` : ""}. Check the app for details.`
+            );
+          }
+        } catch (smsErr) {
+          console.error("[SMS] Failed to send appointment notification:", smsErr);
+        }
+      }
     }
 
     res.status(201).json(await formatAppointment(appt));

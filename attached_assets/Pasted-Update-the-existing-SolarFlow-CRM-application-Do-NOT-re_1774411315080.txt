@@ -1,0 +1,159 @@
+Update the existing SolarFlow CRM application. Do NOT rebuild the app. Preserve all current functionality, authentication, and UI. Fix the following bugs and enforce stricter role-based logic and scheduling rules.
+
+--------------------------------------------------
+
+1. FOLLOW-UP BUTTON PERMISSIONS (FIX + ADJUST)
+
+Ensure ONLY the following roles can see and use “Schedule Follow-Up”:
+- Closers
+- Managers (acting as closer managers)
+
+Do NOT allow:
+- Setters
+- Team Leads (if not acting as closers)
+
+Enforce:
+- Frontend visibility
+- Backend validation (API must reject unauthorized requests)
+
+--------------------------------------------------
+
+2. STRICT APPOINTMENT AVAILABILITY ENFORCEMENT (CRITICAL FIX)
+
+Fix scheduling system so setters CANNOT create appointments when no closer is available.
+
+Rules:
+- Before allowing appointment creation:
+  → Check all closers’ availability for selected date/time
+  → Check for:
+     - Weekly availability
+     - Existing appointments
+     - Blocked time
+
+If NO closer is available:
+- Disable that time slot in UI (greyed out)
+- Prevent form submission
+- Show message:
+  → “No closers available at this time”
+
+Backend:
+- MUST validate again (never trust frontend only)
+- Reject invalid scheduling attempts
+
+--------------------------------------------------
+
+3. SMS NOTIFICATION FOR NEW APPOINTMENTS
+
+When a closer is assigned a new appointment:
+
+Send SMS to their phone number using:
+- Twilio (recommended)
+
+Message should include:
+- Homeowner name
+- Address
+- Appointment date/time
+- Setter name
+
+Example:
+“You have a new appointment:
+John Smith
+123 Main St
+Tomorrow at 2:00 PM
+Set by Alex Morgan”
+
+Ensure:
+- Only send if phone number exists
+- Handle errors gracefully
+
+--------------------------------------------------
+
+4. FILE UPLOAD SYSTEM FIX (CRITICAL BUG)
+
+Fix file upload functionality for leads.
+
+A. Lead Creation:
+- Add working file upload field
+- Allow:
+  - Images
+  - PDFs
+  - Documents
+
+B. Lead Edit:
+- Fix broken upload button
+- Ensure click opens file selector
+- Save files correctly to database/storage
+
+C. Display:
+- Show uploaded files on lead card
+- Allow preview/download
+
+--------------------------------------------------
+
+5. REMOVE DISPOSITION FROM SETTERS
+
+Setters should:
+- NEVER see disposition dropdown
+- NEVER be able to update disposition
+
+Only allow:
+- Closers
+- Managers
+
+Enforce:
+- Frontend hidden
+- Backend validation
+
+--------------------------------------------------
+
+6. SETTER CALENDAR VIEW
+
+Create setter-specific calendar behavior:
+
+Setters:
+- Can view ONLY appointments they created
+- Cannot edit appointments from calendar
+- Read-only view
+
+Closers/Managers:
+- Keep full functionality
+
+--------------------------------------------------
+
+7. FIX LOGIN ERROR (“Run this app to see results”)
+
+Fix intermittent loading issue:
+
+Possible fixes:
+- Ensure backend server always starts on deploy
+- Add proper health check endpoint
+- Ensure frontend waits for backend readiness
+- Fix routing issues (React Router / Express mismatch)
+
+Add:
+- Loading screen while app initializes
+- Retry logic if API fails on first load
+
+--------------------------------------------------
+
+8. GENERAL RELIABILITY IMPROVEMENTS
+
+- Add error boundaries in frontend
+- Add try/catch for API calls
+- Prevent blank screens
+- Show user-friendly error messages
+
+--------------------------------------------------
+
+PRIORITY ORDER:
+
+1. Fix scheduling validation (CRITICAL)
+2. Fix file upload system
+3. Fix login/loading error
+4. Add SMS notifications
+5. Enforce role permissions
+6. Improve calendar behavior
+
+--------------------------------------------------
+
+This update should eliminate critical bugs, enforce proper scheduling rules, and improve reliability for real-world team usage.

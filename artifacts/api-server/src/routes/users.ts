@@ -15,6 +15,7 @@ function formatUser(u: typeof usersTable.$inferSelect) {
     team_type: u.team_type,
     manager_id: u.manager_id,
     team_lead_id: u.team_lead_id,
+    phone_number: u.phone_number || null,
     created_at: u.created_at.toISOString(),
   };
 }
@@ -76,7 +77,7 @@ router.get("/:id", requireAuth, async (req, res) => {
 
 router.patch("/:id", requireAuth, requireRole("manager"), async (req: AuthRequest, res) => {
   const id = parseInt(req.params.id);
-  const { name, email, role, team_type, manager_id, team_lead_id } = req.body;
+  const { name, email, role, team_type, manager_id, team_lead_id, phone_number } = req.body;
   try {
     const [user] = await db.update(usersTable)
       .set({
@@ -86,6 +87,7 @@ router.patch("/:id", requireAuth, requireRole("manager"), async (req: AuthReques
         ...(team_type !== undefined && { team_type }),
         ...(manager_id !== undefined && { manager_id: manager_id || null }),
         ...(team_lead_id !== undefined && { team_lead_id: team_lead_id || null }),
+        ...(phone_number !== undefined && { phone_number: phone_number || null }),
       })
       .where(eq(usersTable.id, id))
       .returning();

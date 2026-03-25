@@ -128,6 +128,12 @@ router.get("/:id", requireAuth, async (req, res) => {
 router.patch("/:id", requireAuth, async (req: AuthRequest, res) => {
   const id = parseInt(req.params.id);
   const updates = req.body;
+
+  if (req.user!.role === "setter" && "disposition" in updates) {
+    res.status(403).json({ error: "Forbidden", message: "Setters cannot update lead disposition" });
+    return;
+  }
+
   try {
     const [contact] = await db.update(contactsTable)
       .set(updates)

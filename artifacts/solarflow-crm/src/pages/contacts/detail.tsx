@@ -59,7 +59,7 @@ export default function ContactDetail() {
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isFollowUpOpen, setIsFollowUpOpen] = useState(false);
 
-  const canScheduleFollowUp = user?.role === "closer" || user?.role === "owner";
+  const canScheduleFollowUp = user?.role === "closer" || user?.role === "owner" || user?.role === "manager";
 
   if (isLoading) {
     return (
@@ -204,8 +204,10 @@ function InfoItem({ icon: Icon, label, value, multiline }: {
 
 function EditContactModal({ contact, onClose }: { contact: any; onClose: () => void }) {
   const { toast } = useToast();
+  const { user } = useAuth();
   const qc = useQueryClient();
   const update = useUpdateContact();
+  const isSetter = user?.role === "setter";
 
   const [form, setForm] = useState({
     name: contact.name || "",
@@ -302,18 +304,20 @@ function EditContactModal({ contact, onClose }: { contact: any; onClose: () => v
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <Label className="text-white/80">Disposition</Label>
-            <Select value={form.disposition} onValueChange={v => setForm({ ...form, disposition: v })}>
-              <SelectTrigger className={inputCls}><SelectValue /></SelectTrigger>
-              <SelectContent className="bg-popover border-white/10">
-                <SelectItem value="none">No Disposition (New)</SelectItem>
-                {DISPOSITIONS.map(d => (
-                  <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {!isSetter && (
+            <div className="space-y-1.5">
+              <Label className="text-white/80">Disposition</Label>
+              <Select value={form.disposition} onValueChange={v => setForm({ ...form, disposition: v })}>
+                <SelectTrigger className={inputCls}><SelectValue /></SelectTrigger>
+                <SelectContent className="bg-popover border-white/10">
+                  <SelectItem value="none">No Disposition (New)</SelectItem>
+                  {DISPOSITIONS.map(d => (
+                    <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           <div className="space-y-1.5">
             <Label className="text-white/80">Notes</Label>

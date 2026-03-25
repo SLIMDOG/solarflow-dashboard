@@ -162,8 +162,8 @@ function AppointmentDetailModal({ event, onClose }: { event: CalEvent | null; on
             </div>
           )}
 
-          {/* Update disposition (closers only) */}
-          {user?.role === "closer" && appt.status !== "canceled" && (
+          {/* Update disposition (closers/managers/owners) */}
+          {(user?.role === "closer" || user?.role === "manager" || user?.role === "owner") && appt.status !== "canceled" && (
             <div className="pt-2 border-t border-white/5">
               {updatingDisp ? (
                 <div className="flex gap-2">
@@ -215,6 +215,7 @@ function AppointmentDetailModal({ event, onClose }: { event: CalEvent | null; on
 }
 
 export default function CalendarPage() {
+  const { user } = useAuth();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [view, setView] = useState<View>("month");
   const [selectedEvent, setSelectedEvent] = useState<CalEvent | null>(null);
@@ -288,8 +289,14 @@ export default function CalendarPage() {
   return (
     <div className="space-y-6 animate-in fade-in duration-500 h-[calc(100vh-6rem)] flex flex-col">
       <div>
-        <h1 className="text-3xl font-display font-bold text-white">Master Calendar</h1>
-        <p className="text-muted-foreground mt-1">Click any appointment to view details.</p>
+        <h1 className="text-3xl font-display font-bold text-white">
+          {user?.role === "setter" ? "My Appointments" : "Master Calendar"}
+        </h1>
+        <p className="text-muted-foreground mt-1">
+          {user?.role === "setter"
+            ? "Your scheduled appointments — read-only view."
+            : "Click any appointment to view details."}
+        </p>
       </div>
 
       <Card className="glass-panel border-white/5 p-4 flex-1 overflow-hidden">

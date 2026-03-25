@@ -644,6 +644,7 @@ function EditUserDialog({ user, users, onClose }: { user: User; users: User[]; o
     team_type: user.team_type || "setter_team",
     manager_id: user.manager_id ? String(user.manager_id) : "none",
     team_lead_id: (user as any).team_lead_id ? String((user as any).team_lead_id) : "none",
+    phone_number: (user as any).phone_number || "",
   });
   const mutation = useUpdateUser();
   const { toast } = useToast();
@@ -663,6 +664,7 @@ function EditUserDialog({ user, users, onClose }: { user: User; users: User[]; o
           team_type: form.team_type as any,
           manager_id: (form.manager_id && form.manager_id !== "none") ? parseInt(form.manager_id) : undefined,
           team_lead_id: (form.team_lead_id && form.team_lead_id !== "none") ? parseInt(form.team_lead_id) : undefined,
+          phone_number: form.phone_number || undefined,
         } as any,
       });
       queryClient.invalidateQueries({ queryKey: ["users"] });
@@ -742,6 +744,17 @@ function EditUserDialog({ user, users, onClose }: { user: User; users: User[]; o
                 ))}
               </SelectContent>
             </Select>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-white/80">Phone Number <span className="text-muted-foreground text-xs">(for SMS notifications)</span></Label>
+            <Input
+              type="tel"
+              placeholder="+1 (555) 000-0000"
+              value={form.phone_number}
+              onChange={e => setForm({ ...form, phone_number: e.target.value })}
+              className={inputCls}
+            />
           </div>
 
           <div className="p-3 rounded-xl bg-yellow-500/10 border border-yellow-500/20 text-xs text-yellow-200/80">

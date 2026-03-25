@@ -39,10 +39,24 @@ artifacts-monorepo/
 
 ## User Roles
 
-- **setter** — creates appointments, canvasses map
-- **closer** — views assigned appointments, checks in, updates dispositions
+- **setter** — creates appointments, canvasses map; cannot update disposition; calendar shows "My Appointments" (read-only)
+- **closer** — views assigned appointments, checks in, updates dispositions, self-assigns follow-ups
 - **team_lead** — views team performance
-- **manager** — full access, user management
+- **manager** — full access including follow-ups, disposition updates, user management with phone numbers
+- **owner** — bypasses all role restrictions; amber badge
+
+## SMS Notifications (Twilio)
+
+SMS is sent to assigned closers when appointments are created via round-robin. Requires three env vars:
+- `TWILIO_ACCOUNT_SID`
+- `TWILIO_AUTH_TOKEN`  
+- `TWILIO_PHONE_NUMBER`
+
+Closer phone numbers are set in the Users Management page (Edit User → Phone Number field). SMS only fires if all three env vars are set.
+
+## Appointment Availability Enforcement
+
+When scheduling an appointment (step 2 of the lead creation flow), the time slot dropdown fetches live availability from `GET /api/availability?date=...` and grays out slots with no available closers. If all slots are unavailable, a warning is shown. The backend also returns `409 No Availability` if no closer is available (prevents unassigned appointments in round-robin mode).
 
 ## Demo Credentials
 

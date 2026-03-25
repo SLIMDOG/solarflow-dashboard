@@ -430,8 +430,36 @@ function CreateLeadModal({ open, onClose }: { open: boolean; onClose: () => void
     homeowner_name: "", roof_material: "", average_bill: "", notes: "",
   });
   const [apptForm, setApptForm] = useState({ date: "", time_slot: "" });
+  const [slotAvailability, setSlotAvailability] = useState<Record<string, boolean>>({});
+  const [loadingSlots, setLoadingSlots] = useState(false);
 
   const isCloser = user?.role === "closer";
+  const isManagerOrOwner = user?.role === "manager" || user?.role === "owner";
+
+  useEffect(() => {
+    if (!apptForm.date || isCloser || isManagerOrOwner) {
+      setSlotAvailability({});
+      return;
+    }
+    let cancelled = false;
+    setLoadingSlots(true);
+    fetch(`/api/availability?date=${apptForm.date}`)
+      .then(r => r.json())
+      .then(data => {
+        if (cancelled) return;
+        const map: Record<string, boolean> = {};
+        if (data.slots) {
+          for (const s of data.slots) map[s.time_slot] = s.available;
+        }
+        setSlotAvailability(map);
+        if (apptForm.time_slot && map[apptForm.time_slot] === false) {
+          setApptForm(prev => ({ ...prev, time_slot: "" }));
+        }
+      })
+      .catch(() => setSlotAvailability({}))
+      .finally(() => { if (!cancelled) setLoadingSlots(false); });
+    return () => { cancelled = true; };
+  }, [apptForm.date]);
 
   const handleGeolocate = () => {
     if (!navigator.geolocation) {
@@ -541,8 +569,9 @@ function CreateLeadModal({ open, onClose }: { open: boolean; onClose: () => void
           : "Closer is being auto-assigned via round-robin.",
       });
       handleClose();
-    } catch {
-      toast({ title: "Error creating appointment", variant: "destructive" });
+    } catch (err: any) {
+      const msg = err?.data?.message || err?.message || "Error creating appointment";
+      toast({ title: "Failed to Schedule", description: msg, variant: "destructive" });
     } finally {
       setSaving(false);
     }
@@ -560,6 +589,7 @@ function CreateLeadModal({ open, onClose }: { open: boolean; onClose: () => void
     setSelfAssign(true);
     setLeadForm({ name: "", address: "", phone: "", email: "", homeowner_name: "", roof_material: "", average_bill: "", notes: "" });
     setApptForm({ date: "", time_slot: "" });
+    setSlotAvailability({});
     onClose();
   };
 
@@ -796,17 +826,39 @@ function CreateLeadModal({ open, onClose }: { open: boolean; onClose: () => void
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-white/80">Time Slot <span className="text-red-400">*</span></Label>
-                  <Select value={apptForm.time_slot} onValueChange={v => setApptForm({ ...apptForm, time_slot: v })}>
+                  <Label className="text-white/80 flex items-center gap-2">
+                    Time Slot <span className="text-red-400">*</span>
+                    {loadingSlots && <Loader2 className="w-3 h-3 animate-spin text-primary" />}
+                  </Label>
+                  <Select
+                    value={apptForm.time_slot}
+                    onValueChange={v => setApptForm({ ...apptForm, time_slot: v })}
+                    disabled={!apptForm.date || loadingSlots}
+                  >
                     <SelectTrigger className={inputCls}>
-                      <SelectValue placeholder="Select time..." />
+                      <SelectValue placeholder={!apptForm.date ? "Select a date first..." : loadingSlots ? "Checking availability..." : "Select time..."} />
                     </SelectTrigger>
                     <SelectContent className="bg-popover border-white/10">
-                      {ALL_TIME_SLOTS.map(t => (
-                        <SelectItem key={t} value={t}>{t}</SelectItem>
-                      ))}
+                      {ALL_TIME_SLOTS.map(t => {
+                        const hasData = Object.keys(slotAvailability).length > 0;
+                        const available = !hasData || slotAvailability[t] !== false;
+                        return (
+                          <SelectItem
+                            key={t}
+                            value={t}
+                            disabled={!available}
+                            className={!available ? "opacity-40 line-through" : ""}
+                          >
+                            {t}{!available ? " — No Closers Available" : ""}
+                          </SelectItem>
+                        );
+                      })}
                     </SelectContent>
                   </Select>
+                  {apptForm.date && !loadingSlots && Object.keys(slotAvailability).length > 0 &&
+                    Object.values(slotAvailability).every(v => !v) && (
+                    <p className="text-xs text-red-400 mt-1">No closers are available on this date. Try a different day.</p>
+                  )}
                 </div>
               </div>
 

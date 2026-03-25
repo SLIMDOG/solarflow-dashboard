@@ -152,7 +152,7 @@ function AppointmentDetailModal({ appt, onClose }: { appt: Appointment | null; o
             </div>
           )}
 
-          {user?.role === "closer" && appt.status !== "canceled" && (
+          {(user?.role === "closer" || user?.role === "manager" || user?.role === "owner") && appt.status !== "canceled" && (
             <div className="pt-2 border-t border-white/5">
               {updatingDisp ? (
                 <div className="flex gap-2">
