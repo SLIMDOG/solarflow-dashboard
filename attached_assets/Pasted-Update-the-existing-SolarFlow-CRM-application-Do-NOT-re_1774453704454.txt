@@ -1,0 +1,160 @@
+Update the existing SolarFlow CRM application. Do NOT rebuild the app. Preserve all current functionality, authentication, and UI. Fix the following critical bugs related to date handling, file uploads, permissions, and map persistence.
+
+--------------------------------------------------
+
+1. DATE SHIFT BUG (CRITICAL FIX)
+
+Issue:
+- Appointment scheduled for one date appears as the next day in calendar
+
+Root cause:
+- Timezone misalignment (UTC vs local time)
+
+Fix:
+- Standardize all date/time handling
+
+Implementation:
+- Store all dates in UTC in database
+- Convert to local time ONLY for display
+
+Ensure:
+- Appointment date/time matches EXACTLY what user selected
+- No +1 day shift
+- Calendar, lead card, and database are consistent
+
+Use:
+- Proper timezone handling (e.g., dayjs or date-fns with timezone support)
+
+--------------------------------------------------
+
+2. FILE UPLOAD FIX (EDIT MODE BROKEN)
+
+Issue:
+- “Add picture/file” button does nothing when editing lead
+
+Fix:
+
+A. Ensure file input is properly wired:
+- Clicking button should trigger file selector
+
+B. Ensure form includes:
+- enctype="multipart/form-data"
+
+C. Backend:
+- Accept file uploads in edit endpoint
+- Save files correctly
+- Associate with lead
+
+D. UI:
+- Show uploaded files after save
+- Allow preview/download
+
+Ensure:
+- Works in BOTH:
+  - Create lead
+  - Edit lead
+
+--------------------------------------------------
+
+3. DISPOSITION PERMISSION LOCK (CRITICAL)
+
+Fix permission leak:
+
+ONLY allow disposition updates for:
+- Closers
+- Managers
+- Owners
+
+DO NOT allow:
+- Setters
+- Unauthorized roles
+
+Implementation:
+
+Frontend:
+- Hide disposition dropdown for setters
+
+Backend:
+- Validate role before saving disposition
+- Reject unauthorized updates
+
+--------------------------------------------------
+
+4. CANVASSING MAP – SHOW HOMEOWNER NAME
+
+When clicking a property on map:
+
+Display:
+- Address
+- Homeowner name (if available)
+
+If real data unavailable:
+- Use placeholder or mock data structure
+
+Ensure:
+- UI clearly shows both fields
+
+--------------------------------------------------
+
+5. CANVASSING MAP – PERSISTENT MARKERS (CRITICAL)
+
+Issue:
+- Marked homes do NOT stay on map
+
+Fix:
+
+A. When user tags a home:
+- Save to database:
+  - lat
+  - lng
+  - address
+  - disposition
+  - user_id
+  - timestamp
+
+B. On map load:
+- Fetch all saved markers
+- Render them automatically
+
+C. Markers must:
+- Persist across sessions
+- Stay visible until manually removed
+
+D. Add option:
+- “Remove Marker” or “Clear Tag”
+
+E. Color-code markers based on disposition
+
+--------------------------------------------------
+
+6. MAP DATA CONSISTENCY
+
+Ensure:
+- Clicking same property shows existing data if already tagged
+- Do NOT duplicate markers for same location
+- Update existing marker instead of creating new one
+
+--------------------------------------------------
+
+7. GENERAL RELIABILITY IMPROVEMENTS
+
+- Add error handling for uploads
+- Add validation for map saves
+- Ensure no silent failures
+- Show user feedback:
+  → “Upload successful”
+  → “Marker saved”
+
+--------------------------------------------------
+
+PRIORITY ORDER:
+
+1. Fix date/time bug (CRITICAL)
+2. Fix file upload system
+3. Lock disposition permissions
+4. Fix map persistence
+5. Improve map data display
+
+--------------------------------------------------
+
+This update should fix critical data accuracy issues, ensure proper permissions, and make the canvassing map fully functional and reliable for field use.

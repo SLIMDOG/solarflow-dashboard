@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { CalendarDays, TrendingUp, CheckCircle2, XCircle, Clock, ArrowRight } from "lucide-react";
-import { formatDistanceToNow, format } from "date-fns";
+import { formatDistanceToNow, format, parse as parseDateFns } from "date-fns";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { motion, AnimatePresence } from "framer-motion";
@@ -74,7 +74,7 @@ function DrillDownModal({ filter, onClose }: { filter: DrillFilter; onClose: () 
               >
                 <div className="flex flex-col gap-1">
                   <p className="font-semibold text-white">{appt.contact?.name || `Contact #${appt.contact_id}`}</p>
-                  <p className="text-sm text-muted-foreground">{format(new Date(appt.date), "MMM d, yyyy")} at {appt.time_slot}</p>
+                  <p className="text-sm text-muted-foreground">{format(parseDateFns(appt.date, "yyyy-MM-dd", new Date()), "MMM d, yyyy")} at {appt.time_slot}</p>
                   <p className="text-xs text-muted-foreground">{appt.contact?.address}</p>
                 </div>
                 <div className="flex flex-col items-end gap-2">

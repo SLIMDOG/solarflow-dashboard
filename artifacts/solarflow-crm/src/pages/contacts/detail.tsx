@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useParams, Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useGetContact, useUpdateContact, useCreateAppointment } from "@workspace/api-client-react";
@@ -15,7 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft, Edit, MapPin, Phone, Mail, Home, Zap, FileText,
-  Image as ImageIcon, Loader2, Save, CalendarPlus, Calendar
+  Image as ImageIcon, Loader2, Save, CalendarPlus, Calendar, Upload, X
 } from "lucide-react";
 import { format } from "date-fns";
 
@@ -208,6 +208,7 @@ function EditContactModal({ contact, onClose }: { contact: any; onClose: () => v
   const qc = useQueryClient();
   const update = useUpdateContact();
   const isSetter = user?.role === "setter";
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [form, setForm] = useState({
     name: contact.name || "",
@@ -220,8 +221,31 @@ function EditContactModal({ contact, onClose }: { contact: any; onClose: () => v
     notes: contact.notes || "",
     disposition: contact.disposition || "none",
   });
+  const [uploadedImages, setUploadedImages] = useState<string[]>(contact.images || []);
+  const [uploadingFiles, setUploadingFiles] = useState(false);
 
   const inputCls = "bg-white/5 border-white/10 text-white placeholder:text-white/30 rounded-xl";
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    setUploadingFiles(true);
+    Promise.all(
+      files.map(
+        (file) =>
+          new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result as string);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          })
+      )
+    )
+      .then((results) => setUploadedImages((prev) => [...prev, ...results]))
+      .catch(() => toast({ title: "Failed to read file(s)", variant: "destructive" }))
+      .finally(() => setUploadingFiles(false));
+    e.target.value = "";
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -242,6 +266,7 @@ function EditContactModal({ contact, onClose }: { contact: any; onClose: () => v
           roof_material: form.roof_material || undefined,
           notes: form.notes || undefined,
           disposition: form.disposition !== "none" ? form.disposition : null,
+          images: uploadedImages.length > 0 ? uploadedImages : undefined,
         } as any,
       });
       qc.invalidateQueries({ queryKey: ["contacts"] });
@@ -318,6 +343,50 @@ function EditContactModal({ contact, onClose }: { contact: any; onClose: () => v
               </Select>
             </div>
           )}
+
+          <div className="space-y-1.5">
+            <Label className="text-white/80">Utility Bill Photos</Label>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*,application/pdf"
+              multiple
+              className="hidden"
+              onChange={handleFileChange}
+            />
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => fileInputRef.current?.click()}
+              onKeyDown={(e) => e.key === "Enter" && fileInputRef.current?.click()}
+              className="border-2 border-dashed border-white/10 rounded-xl p-4 flex flex-col items-center gap-2 cursor-pointer hover:border-primary/50 hover:bg-white/[0.02] transition-all"
+            >
+              {uploadingFiles ? (
+                <Loader2 className="w-5 h-5 text-primary animate-spin" />
+              ) : (
+                <Upload className="w-5 h-5 text-muted-foreground" />
+              )}
+              <p className="text-xs text-muted-foreground text-center">
+                {uploadingFiles ? "Processing..." : "Click to upload images or PDFs"}
+              </p>
+            </div>
+            {uploadedImages.length > 0 && (
+              <div className="grid grid-cols-3 gap-2 mt-2">
+                {uploadedImages.map((img, i) => (
+                  <div key={i} className="relative aspect-square group">
+                    <img src={img} alt={`upload-${i}`} className="w-full h-full object-cover rounded-lg border border-white/10" />
+                    <button
+                      type="button"
+                      onClick={() => setUploadedImages((prev) => prev.filter((_, idx) => idx !== i))}
+                      className="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-500/80 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                      <X className="w-3 h-3 text-white" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
           <div className="space-y-1.5">
             <Label className="text-white/80">Notes</Label>

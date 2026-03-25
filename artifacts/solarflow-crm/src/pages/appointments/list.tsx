@@ -3,7 +3,7 @@ import { useListAppointments, useUpdateAppointment } from "@workspace/api-client
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar as CalendarIcon, MapPin, Clock, Target, Phone, Mail, User, FileText, ExternalLink, ChevronRight, ChevronUp, ChevronDown, ChevronsUpDown } from "lucide-react";
-import { format } from "date-fns";
+import { format, parse as parseDateFns } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -12,6 +12,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
+
+function parseLocalDate(dateStr: string): Date {
+  return parseDateFns(dateStr, "yyyy-MM-dd", new Date());
+}
 
 function statusLabel(status: string) {
   if (status === "completed") return "Sits";
@@ -121,7 +125,7 @@ function AppointmentDetailModal({ appt, onClose }: { appt: Appointment | null; o
           <div className="grid grid-cols-2 gap-3">
             <div className="p-3 rounded-xl bg-white/5 border border-white/5">
               <p className="text-xs text-muted-foreground mb-1">Date & Time</p>
-              <p className="font-semibold text-white text-sm">{format(new Date(appt.date), "MMM d, yyyy")}</p>
+              <p className="font-semibold text-white text-sm">{format(parseLocalDate(appt.date), "MMM d, yyyy")}</p>
               <p className="text-primary text-sm font-medium">{appt.time_slot}</p>
             </div>
             <div className="p-3 rounded-xl bg-white/5 border border-white/5">
@@ -305,7 +309,7 @@ export default function AppointmentsList() {
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center gap-2 text-white/90 font-medium">
                         <CalendarIcon className="w-4 h-4 text-primary" />
-                        {format(new Date(apt.date), "MMM d, yyyy")}
+                        {format(parseLocalDate(apt.date), "MMM d, yyyy")}
                       </div>
                       <div className="flex items-center gap-2 text-muted-foreground mt-1 text-xs">
                         <Clock className="w-3 h-3" /> {apt.time_slot}

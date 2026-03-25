@@ -84,4 +84,23 @@ router.patch("/pins/:id", requireAuth, async (req: AuthRequest, res) => {
   }
 });
 
+router.delete("/pins/:id", requireAuth, async (req: AuthRequest, res) => {
+  const id = parseInt(req.params.id);
+  if (isNaN(id)) {
+    res.status(400).json({ error: "Bad Request", message: "Invalid pin id" });
+    return;
+  }
+  try {
+    const [pin] = await db.delete(mapPinsTable).where(eq(mapPinsTable.id, id)).returning();
+    if (!pin) {
+      res.status(404).json({ error: "Not Found" });
+      return;
+    }
+    res.status(204).send();
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+});
+
 export default router;

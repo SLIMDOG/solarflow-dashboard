@@ -1,20 +1,18 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { useListMapPins, useCreateMapPin, useUpdateMapPin } from "@workspace/api-client-react";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { motion, AnimatePresence } from "framer-motion";
-import { MapPin, X, Home, Clock, CheckCircle2, XCircle, AlertCircle, Search, Loader2 } from "lucide-react";
+import { MapPin, X, Home, Clock, CheckCircle2, XCircle, AlertCircle, Search, Loader2, Trash2, User } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
 import L from "leaflet";
 
-// Fix default icon
 import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
 import markerIcon from "leaflet/dist/images/marker-icon.png";
 import markerShadow from "leaflet/dist/images/marker-shadow.png";
@@ -35,6 +33,9 @@ const DISPOSITIONS: { value: PinStatus; label: string; color: string; bg: string
   { value: "not_interested", label: "Not Interested", color: "#ef4444", bg: "bg-red-500/20 text-red-300 border-red-500/30", icon: XCircle },
   { value: "ignored", label: "Ignored", color: "#94a3b8", bg: "bg-slate-500/20 text-slate-300 border-slate-500/30", icon: AlertCircle },
 ];
+
+// ~15 metres in degrees latitude (approx at mid-latitudes)
+const PROXIMITY_THRESHOLD_DEG = 0.000135;
 
 function makeColoredIcon(color: string) {
   return L.divIcon({
@@ -83,6 +84,20 @@ function MapClickHandler({ onMapClick }: { onMapClick: (lat: number, lng: number
   return null;
 }
 
+function getAuthToken(): string {
+  return localStorage.getItem("sf_token") || "";
+}
+
+async function deleteMapPin(id: number): Promise<void> {
+  const res = await fetch(`/api/map/pins/${id}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${getAuthToken()}` },
+  });
+  if (!res.ok && res.status !== 204) {
+    throw new Error(`Delete failed: ${res.status}`);
+  }
+}
+
 export default function CanvassingMap() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -92,13 +107,14 @@ export default function CanvassingMap() {
 
   const [pendingPin, setPendingPin] = useState<PendingPin | null>(null);
   const [selectedDisposition, setSelectedDisposition] = useState<PinStatus | "">("");
+  const [homeownerName, setHomeownerName] = useState("");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
+  const [deletingPinId, setDeletingPinId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedPinId, setSelectedPinId] = useState<number | null>(null);
-  const [updatingPin, setUpdatingPin] = useState<{ id: number; status: PinStatus } | null>(null);
 
-  const center: [number, number] = [33.749, -84.388]; // Atlanta default
+  const center: [number, number] = [33.749, -84.388];
 
   const reverseGeocode = useCallback(async (lat: number, lng: number): Promise<string> => {
     try {
@@ -113,13 +129,29 @@ export default function CanvassingMap() {
     }
   }, []);
 
+  const findNearbyPin = useCallback((lat: number, lng: number) => {
+    if (!pins) return null;
+    return pins.find(p => {
+      const dlat = Math.abs(p.latitude - lat);
+      const dlng = Math.abs(p.longitude - lng);
+      return dlat < PROXIMITY_THRESHOLD_DEG && dlng < PROXIMITY_THRESHOLD_DEG;
+    }) ?? null;
+  }, [pins]);
+
   const handleMapClick = useCallback(async (lat: number, lng: number) => {
+    const nearby = findNearbyPin(lat, lng);
+    if (nearby) {
+      setSelectedPinId(nearby.id);
+      toast({ title: "Pin already exists here", description: "Use the status buttons in the popup to update it." });
+      return;
+    }
     setPendingPin({ lat, lng, address: "Loading address...", loading: true });
     setSelectedDisposition("");
+    setHomeownerName("");
     setNotes("");
     const address = await reverseGeocode(lat, lng);
     setPendingPin({ lat, lng, address, loading: false });
-  }, [reverseGeocode]);
+  }, [reverseGeocode, findNearbyPin, toast]);
 
   const handleSavePin = async () => {
     if (!pendingPin || !selectedDisposition) return;
@@ -131,13 +163,15 @@ export default function CanvassingMap() {
           longitude: pendingPin.lng,
           address: pendingPin.address,
           status: selectedDisposition as PinStatus,
+          homeowner_name: homeownerName || undefined,
           notes: notes || undefined,
-        }
+        } as any,
       });
       toast({ title: "Pin saved", description: `Marked as ${selectedDisposition.replace("_", " ")}` });
       queryClient.invalidateQueries();
       setPendingPin(null);
       setSelectedDisposition("");
+      setHomeownerName("");
       setNotes("");
     } catch {
       toast({ title: "Failed to save pin", variant: "destructive" });
@@ -151,9 +185,22 @@ export default function CanvassingMap() {
       await updatePin.mutateAsync({ id, data: { status } });
       toast({ title: "Pin updated" });
       queryClient.invalidateQueries();
-      setUpdatingPin(null);
     } catch {
       toast({ title: "Failed to update pin", variant: "destructive" });
+    }
+  };
+
+  const handleDeletePin = async (id: number) => {
+    setDeletingPinId(id);
+    try {
+      await deleteMapPin(id);
+      toast({ title: "Pin removed" });
+      queryClient.invalidateQueries();
+      if (selectedPinId === id) setSelectedPinId(null);
+    } catch {
+      toast({ title: "Failed to remove pin", variant: "destructive" });
+    } finally {
+      setDeletingPinId(null);
     }
   };
 
@@ -162,7 +209,8 @@ export default function CanvassingMap() {
     const q = searchQuery.toLowerCase();
     return (
       p.address?.toLowerCase().includes(q) ||
-      p.status.toLowerCase().includes(q)
+      p.status.toLowerCase().includes(q) ||
+      (p as any).homeowner_name?.toLowerCase().includes(q)
     );
   });
 
@@ -178,7 +226,7 @@ export default function CanvassingMap() {
     <div className="space-y-4 animate-in fade-in duration-500 h-[calc(100vh-6rem)] flex flex-col">
       <div>
         <h1 className="text-3xl font-display font-bold text-white">Canvassing Map</h1>
-        <p className="text-muted-foreground mt-1">Click anywhere on the map to tag a property.</p>
+        <p className="text-muted-foreground mt-1">Click anywhere on the map to tag a property. Clicking near an existing pin will select it.</p>
       </div>
 
       {/* Stats bar */}
@@ -219,8 +267,13 @@ export default function CanvassingMap() {
                 eventHandlers={{ click: () => setSelectedPinId(pin.id) }}
               >
                 <Popup className="custom-popup">
-                  <div className="p-2 min-w-[200px]">
-                    <p className="font-bold text-slate-800 text-sm mb-1 leading-tight">{pin.address || "Unknown Address"}</p>
+                  <div className="p-2 min-w-[220px]">
+                    {(pin as any).homeowner_name && (
+                      <p className="font-bold text-slate-800 text-sm mb-0.5 leading-tight flex items-center gap-1">
+                        <span className="text-slate-500">👤</span> {(pin as any).homeowner_name}
+                      </p>
+                    )}
+                    <p className="text-slate-600 text-xs mb-2 leading-tight">{pin.address || "Unknown Address"}</p>
                     <div className="flex items-center gap-2 mb-2">
                       <span
                         className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full text-white"
@@ -230,7 +283,7 @@ export default function CanvassingMap() {
                       </span>
                     </div>
                     {pin.notes && <p className="text-xs text-slate-600 mb-2">{pin.notes}</p>}
-                    <div className="flex flex-wrap gap-1">
+                    <div className="flex flex-wrap gap-1 mb-2">
                       {DISPOSITIONS.map(d => (
                         <button
                           key={d.value}
@@ -246,6 +299,17 @@ export default function CanvassingMap() {
                         </button>
                       ))}
                     </div>
+                    <button
+                      className="flex items-center gap-1 text-[10px] text-red-500 border border-red-300 rounded px-2 py-0.5 hover:bg-red-50 transition-colors w-full justify-center mt-1"
+                      onClick={() => handleDeletePin(pin.id)}
+                      disabled={deletingPinId === pin.id}
+                    >
+                      {deletingPinId === pin.id ? (
+                        <><span className="animate-spin inline-block w-3 h-3 border border-red-400 border-t-transparent rounded-full mr-1" /> Removing...</>
+                      ) : (
+                        <><Trash2 className="w-3 h-3 mr-0.5" /> Remove Pin</>
+                      )}
+                    </button>
                   </div>
                 </Popup>
               </Marker>
@@ -302,6 +366,16 @@ export default function CanvassingMap() {
                   )}
                 </div>
 
+                <div className="space-y-1.5">
+                  <p className="text-xs text-muted-foreground flex items-center gap-1"><User className="w-3 h-3" /> Homeowner Name</p>
+                  <Input
+                    placeholder="e.g. Jane Smith (optional)"
+                    value={homeownerName}
+                    onChange={e => setHomeownerName(e.target.value)}
+                    className="bg-white/5 border-white/10 text-white placeholder:text-muted-foreground rounded-xl h-8 text-sm"
+                  />
+                </div>
+
                 <div>
                   <p className="text-xs text-muted-foreground mb-2">Disposition</p>
                   <div className="grid grid-cols-1 gap-2">
@@ -350,7 +424,7 @@ export default function CanvassingMap() {
                   <MapPin className="w-4 h-4 text-primary" />
                   <span className="text-sm font-semibold text-white">Click the map</span>
                 </div>
-                <p className="text-xs text-muted-foreground">Tap any location to add a canvassing pin. The address will be looked up automatically.</p>
+                <p className="text-xs text-muted-foreground">Tap any location to add a canvassing pin. Clicking near an existing pin selects it for update. The address is looked up automatically.</p>
               </motion.div>
             )}
           </AnimatePresence>
@@ -389,6 +463,11 @@ export default function CanvassingMap() {
                       }`}
                       onClick={() => setSelectedPinId(selectedPinId === pin.id ? null : pin.id)}
                     >
+                      {(pin as any).homeowner_name && (
+                        <p className="text-xs font-semibold text-primary/90 mb-0.5 flex items-center gap-1">
+                          <User className="w-3 h-3" /> {(pin as any).homeowner_name}
+                        </p>
+                      )}
                       <p className="text-sm font-medium text-white truncate leading-tight">
                         {pin.address || `${pin.latitude.toFixed(4)}, ${pin.longitude.toFixed(4)}`}
                       </p>
@@ -399,9 +478,22 @@ export default function CanvassingMap() {
                         >
                           {pin.status.replace("_", " ")}
                         </span>
-                        <span className="text-[10px] text-muted-foreground">
-                          {formatDistanceToNow(new Date(pin.updated_at), { addSuffix: true })}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] text-muted-foreground">
+                            {formatDistanceToNow(new Date(pin.updated_at), { addSuffix: true })}
+                          </span>
+                          <button
+                            className="text-red-400/60 hover:text-red-400 transition-colors"
+                            onClick={(e) => { e.stopPropagation(); handleDeletePin(pin.id); }}
+                            disabled={deletingPinId === pin.id}
+                            title="Remove pin"
+                          >
+                            {deletingPinId === pin.id
+                              ? <Loader2 className="w-3 h-3 animate-spin" />
+                              : <Trash2 className="w-3 h-3" />
+                            }
+                          </button>
+                        </div>
                       </div>
                       {pin.notes && (
                         <p className="text-xs text-muted-foreground mt-1 truncate">{pin.notes}</p>
