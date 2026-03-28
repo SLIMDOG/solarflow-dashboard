@@ -1,0 +1,168 @@
+Update the existing SolarFlow CRM application. Do NOT rebuild the app. Preserve all current functionality, authentication, and UI. Fix the following critical bugs related to date handling, file uploads, and canvassing map functionality, including mobile optimization.
+
+--------------------------------------------------
+
+1. APPOINTMENT DATE MISMATCH (CRITICAL FIX)
+
+Issue:
+- Calendar shows correct date
+- Appointment details show previous day
+
+Root cause:
+- Timezone conversion inconsistency between calendar and detail view
+
+Fix:
+
+- Store all appointment date/times in UTC in the database
+- When displaying:
+  → Convert to user's local timezone consistently across ALL views
+
+Ensure:
+- Calendar view
+- Appointment detail modal
+- Lead/contact card
+
+ALL show the SAME exact date/time
+
+Implementation notes:
+- Avoid double conversion (UTC → local → UTC again)
+- Use consistent library (dayjs or date-fns with timezone support)
+- Do NOT manually subtract/add days
+
+--------------------------------------------------
+
+2. FILE UPLOAD FIX (EDIT MODE BROKEN)
+
+Issue:
+- Clicking “Add Picture/File” does nothing in edit mode
+
+Fix:
+
+Frontend:
+- Ensure file input is properly connected to button
+- Clicking button should trigger hidden file input
+
+Form:
+- Must include:
+  → enctype="multipart/form-data"
+
+Backend:
+- Ensure edit endpoint accepts file uploads
+- Handle file parsing correctly (multer or equivalent)
+
+Database:
+- Save file references properly
+- Associate with correct lead
+
+UI:
+- After upload:
+  → Display files on lead card
+  → Allow preview/download
+
+Ensure:
+- Works for BOTH:
+  - Create lead
+  - Edit lead
+
+--------------------------------------------------
+
+3. CANVASSING MAP – SHOW HOMEOWNER NAME
+
+When clicking a property:
+
+Display:
+- Address
+- Homeowner name (if available)
+
+If real data not available:
+- Use placeholder structure
+
+Ensure:
+- Clearly visible in popup or side panel
+
+--------------------------------------------------
+
+4. CANVASSING MAP – SAVE & PERSIST MARKERS (CRITICAL)
+
+Issue:
+- Markers do not persist after tagging
+
+Fix:
+
+A. On marker creation:
+- Save to database:
+  - latitude
+  - longitude
+  - address
+  - homeowner_name (if available)
+  - disposition
+  - user_id
+  - timestamp
+
+B. On map load:
+- Fetch ALL markers from database
+- Render them immediately
+
+C. Persistence:
+- Markers must remain until manually removed
+
+D. Prevent duplicates:
+- If marker exists at same location:
+  → Update instead of creating new
+
+E. Add removal option:
+- “Remove Tag” button
+
+F. Color-code markers by disposition
+
+--------------------------------------------------
+
+5. CANVASSING MAP – MOBILE OPTIMIZATION (HIGH PRIORITY)
+
+Fix mobile usability:
+
+- Reduce UI clutter
+- Convert menus into:
+  → collapsible panels or bottom sheets
+
+Map behavior:
+- Full screen map on mobile
+- Controls overlay minimally
+
+Menus:
+- Hidden by default
+- Expand only when needed
+
+Ensure:
+- Map remains visible at all times
+- No large panels blocking screen
+
+Touch optimization:
+- Larger tap areas
+- Smooth interaction
+
+--------------------------------------------------
+
+6. GENERAL RELIABILITY IMPROVEMENTS
+
+- Add error handling for:
+  - File uploads
+  - Map saves
+- Show success messages:
+  → “File uploaded”
+  → “Marker saved”
+- Prevent silent failures
+
+--------------------------------------------------
+
+PRIORITY ORDER:
+
+1. Fix date mismatch (CRITICAL)
+2. Fix file upload system
+3. Fix map persistence
+4. Improve map mobile UX
+5. Add homeowner name display
+
+--------------------------------------------------
+
+This update should resolve critical data inconsistencies, enable file uploads, and make the canvassing map reliable and usable on mobile devices.

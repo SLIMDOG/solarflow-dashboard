@@ -140,7 +140,7 @@ function AppointmentDetailModal({ event, onClose }: { event: CalEvent | null; on
           <div className="grid grid-cols-2 gap-3">
             <div className="p-3 rounded-xl bg-white/5 border border-white/5">
               <p className="text-xs text-muted-foreground mb-1">Date & Time</p>
-              <p className="font-semibold text-white text-sm">{format(new Date(appt.date), "MMM d, yyyy")}</p>
+              <p className="font-semibold text-white text-sm">{format(parse(appt.date, "yyyy-MM-dd", new Date()), "MMM d, yyyy")}</p>
               <p className="text-primary text-sm font-medium">{appt.time_slot}</p>
             </div>
             <div className="p-3 rounded-xl bg-white/5 border border-white/5">
