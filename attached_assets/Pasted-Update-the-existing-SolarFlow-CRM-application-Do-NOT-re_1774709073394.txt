@@ -1,0 +1,170 @@
+Update the existing SolarFlow CRM application. Do NOT rebuild the app. Preserve all current functionality, authentication, and UI. Implement the following updates for disposition logic, map behavior, check-in functionality, and notifications.
+
+--------------------------------------------------
+
+1. UPDATED DISPOSITION OPTIONS (CLOSERS ONLY)
+
+Replace existing disposition options with:
+
+- Not Home
+- Cancelled at the Door
+- Setter Cancelled
+- Not Pitched - Other
+- Pitched - Prop Shown
+- Pitched - Prop Not Shown
+- Homeowner Not Interested
+- Homeowner Rescheduled
+- Closer Missed
+
+Ensure:
+- Only Closers, Managers, and Owners can set disposition
+- Setters cannot see or modify disposition
+
+--------------------------------------------------
+
+2. SIT LOGIC (CRITICAL SALES METRIC)
+
+Define “Sit” as:
+
+IF disposition is:
+- Pitched - Prop Shown
+- Pitched - Prop Not Shown
+
+THEN:
+- Increment sit count for:
+  → Setter who created the lead
+
+Implementation:
+- Track sits per setter
+- Reflect in dashboards and leaderboards
+
+--------------------------------------------------
+
+3. CANVASSING MAP – AUTO GEOLOCATION
+
+Fix map default location issue:
+
+On map load:
+- Request user location permission
+- If granted:
+  → Center map on user’s current coordinates
+  → Zoom to appropriate level
+  → Show user as blue dot (like Apple Maps)
+
+If denied:
+  → Fallback to default location
+
+--------------------------------------------------
+
+4. CANVASSING MAP – USER LOCATION MARKER
+
+Add:
+- Blue dot marker representing user location
+- Update position if user moves (optional)
+
+--------------------------------------------------
+
+5. CHECK-IN FEATURE FIX (COORDINATE ISSUE)
+
+Issue:
+- Address exists but no coordinates → check-in fails
+
+Fix:
+
+A. When lead is created using geolocation:
+- Save BOTH:
+  - address
+  - latitude
+  - longitude
+
+B. If only address exists:
+- On lead load:
+  → Geocode address into coordinates automatically
+  → Save to database
+
+C. Check-In logic:
+- Use stored lat/lng (NOT just address)
+
+Ensure:
+- No “missing coordinates” error when address exists
+
+--------------------------------------------------
+
+6. CHECK-IN BUTTON UI PLACEMENT
+
+Move “Check In” button:
+
+- Place next to:
+  - Call
+  - Text
+  - Email icons
+
+Ensure:
+- Same styling (circular icon button)
+- Clear visual grouping
+
+--------------------------------------------------
+
+7. SMS NOTIFICATION FIX (CRITICAL)
+
+Fix issue where closers are not receiving texts.
+
+A. Ensure:
+- Phone number is stored correctly (E.164 format)
+  → Example: +15551234567
+
+B. Verify Twilio integration:
+- Correct Account SID
+- Auth Token
+- Sending phone number
+
+C. On new appointment assignment:
+- Trigger SMS send
+
+D. Add logging:
+- Log success/failure of SMS
+
+--------------------------------------------------
+
+8. SETTER NOTIFICATIONS ON DISPOSITION UPDATE
+
+When a closer updates disposition:
+
+Trigger notification to setter who created lead:
+
+A. In-app notification:
+- “Lead [Name] has been updated: [Disposition]”
+
+B. Optional email notification:
+- Same message
+
+Ensure:
+- Only notify correct setter
+- No duplicate notifications
+
+--------------------------------------------------
+
+9. GENERAL DATA CONSISTENCY
+
+Ensure:
+- Leads always store:
+  - address
+  - latitude
+  - longitude
+
+- Map, check-in, and navigation all use same data
+
+--------------------------------------------------
+
+PRIORITY ORDER:
+
+1. Fix coordinate handling (check-in + map)
+2. Fix SMS notifications
+3. Implement sit logic
+4. Update disposition options
+5. Improve map geolocation UX
+6. Add setter notifications
+
+--------------------------------------------------
+
+This update should align sales logic with real-world workflows, fix location-based features, and ensure reliable communication between setters and closers.

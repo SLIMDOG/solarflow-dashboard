@@ -88,19 +88,23 @@ router.get("/standings", requireAuth, async (req: AuthRequest, res) => {
       };
     }).sort((a, b) => b.sales - a.sales).map((e, i) => ({ ...e, rank: i + 1 }));
 
-    const setterStandings = setters.map((setter, idx) => {
+    const SIT_DISPOSITIONS = ["pitched_prop_shown", "pitched_prop_not_shown"];
+
+    const setterStandings = setters.map((setter) => {
       const setterAppts = appts.filter(a => a.created_by_setter_id === setter.id);
       const total = setterAppts.length;
       const completed = setterAppts.filter(a => a.status === "completed").length;
       const sales = setterAppts.filter(a => a.disposition === "sale").length;
+      const sits = setterAppts.filter(a => a.disposition && SIT_DISPOSITIONS.includes(a.disposition)).length;
       return {
         user_id: setter.id,
         user_name: setter.name,
         role: setter.role,
         total,
+        sits,
         sales,
         close_rate: completed > 0 ? Math.round((sales / completed) * 1000) / 10 : 0,
-        sit_rate: total > 0 ? Math.round((completed / total) * 1000) / 10 : 0,
+        sit_rate: total > 0 ? Math.round((sits / total) * 1000) / 10 : 0,
         rank: 0,
       };
     }).sort((a, b) => b.total - a.total).map((e, i) => ({ ...e, rank: i + 1 }));

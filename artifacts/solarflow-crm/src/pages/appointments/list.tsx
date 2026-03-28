@@ -165,10 +165,15 @@ function AppointmentDetailModal({ appt, onClose }: { appt: Appointment | null; o
                       <SelectValue placeholder="Select disposition" />
                     </SelectTrigger>
                     <SelectContent className="bg-popover border-white/10">
-                      <SelectItem value="sale">Sale</SelectItem>
-                      <SelectItem value="no_sale">No Sale</SelectItem>
-                      <SelectItem value="follow_up">Follow Up</SelectItem>
                       <SelectItem value="not_home">Not Home</SelectItem>
+                      <SelectItem value="cancelled_door">Cancelled at the Door</SelectItem>
+                      <SelectItem value="setter_cancelled">Setter Cancelled</SelectItem>
+                      <SelectItem value="not_pitched_other">Not Pitched - Other</SelectItem>
+                      <SelectItem value="pitched_prop_shown">Pitched - Prop Shown</SelectItem>
+                      <SelectItem value="pitched_prop_not_shown">Pitched - Prop Not Shown</SelectItem>
+                      <SelectItem value="homeowner_not_interested">Homeowner Not Interested</SelectItem>
+                      <SelectItem value="homeowner_rescheduled">Homeowner Rescheduled</SelectItem>
+                      <SelectItem value="closer_missed">Closer Missed</SelectItem>
                     </SelectContent>
                   </Select>
                   <Button onClick={handleUpdateDisposition} disabled={!selectedDisp} className="bg-primary text-white rounded-xl">

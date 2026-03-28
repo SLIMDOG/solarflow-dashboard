@@ -5,6 +5,20 @@ import { eq } from "drizzle-orm";
 import { requireAuth, AuthRequest } from "../lib/auth.js";
 import { logActivity } from "../lib/activity.js";
 
+async function geocodeAddress(address: string): Promise<{ lat: number; lng: number } | null> {
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}&limit=1`;
+    const res = await fetch(url, { headers: { "Accept-Language": "en", "User-Agent": "SolarFlow-CRM/1.0" } });
+    const data = await res.json();
+    if (data && data[0]) {
+      return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+    }
+  } catch (err) {
+    console.error("[Geocode] Failed:", err);
+  }
+  return null;
+}
+
 const router = Router();
 
 function formatContact(
@@ -163,15 +177,29 @@ router.post("/:id/check-in", requireAuth, async (req: AuthRequest, res) => {
   }
 
   try {
-    const [contact] = await db.select().from(contactsTable).where(eq(contactsTable.id, id));
-    if (!contact) {
+    const [rawContact] = await db.select().from(contactsTable).where(eq(contactsTable.id, id));
+    if (!rawContact) {
       res.status(404).json({ error: "Not Found" });
       return;
     }
+    let contact = rawContact;
 
     if (!contact.latitude || !contact.longitude) {
-      res.status(400).json({ error: "No Location", message: "This lead does not have coordinates stored. Ask your setter to add a location." });
-      return;
+      if (contact.address) {
+        console.log(`[CheckIn] No coordinates for contact ${id}, geocoding address...`);
+        const coords = await geocodeAddress(contact.address);
+        if (coords) {
+          await db.update(contactsTable).set({ latitude: coords.lat, longitude: coords.lng }).where(eq(contactsTable.id, id));
+          contact = { ...contact, latitude: coords.lat, longitude: coords.lng };
+          console.log(`[CheckIn] Geocoded: ${coords.lat}, ${coords.lng}`);
+        } else {
+          res.status(400).json({ error: "No Location", message: "Could not determine coordinates for this address. Please update the lead with a valid address." });
+          return;
+        }
+      } else {
+        res.status(400).json({ error: "No Location", message: "This lead has no address or coordinates. Update the lead first." });
+        return;
+      }
     }
 
     const R = 6371000;

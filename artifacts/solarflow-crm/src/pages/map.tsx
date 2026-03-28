@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
-import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, useMapEvents, CircleMarker, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { useListMapPins, useCreateMapPin, useUpdateMapPin } from "@workspace/api-client-react";
 import { Card } from "@/components/ui/card";
@@ -72,6 +72,16 @@ function MapClickHandler({ onMapClick }: { onMapClick: (lat: number, lng: number
   return null;
 }
 
+function FlyToUserLocation({ location }: { location: [number, number] | null }) {
+  const map = useMap();
+  useEffect(() => {
+    if (location) {
+      map.setView(location, 16);
+    }
+  }, [location, map]);
+  return null;
+}
+
 function getAuthToken(): string {
   return localStorage.getItem("sf_token") || "";
 }
@@ -120,6 +130,18 @@ export default function CanvassingMap() {
   const [sheetTab, setSheetTab] = useState<"form" | "list">("list");
 
   const center: [number, number] = [33.749, -84.388];
+  const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
+
+  useEffect(() => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setUserLocation([pos.coords.latitude, pos.coords.longitude]);
+      },
+      () => { /* denied / unavailable — use Atlanta fallback */ },
+      { timeout: 10000, enableHighAccuracy: true }
+    );
+  }, []);
 
   const reverseGeocode = useCallback(async (lat: number, lng: number): Promise<string> => {
     try {
@@ -401,6 +423,14 @@ export default function CanvassingMap() {
 
   const MapMarkers = () => (
     <>
+      <FlyToUserLocation location={userLocation} />
+      {userLocation && (
+        <CircleMarker
+          center={userLocation}
+          radius={10}
+          pathOptions={{ fillColor: "#3b82f6", fillOpacity: 0.85, color: "#fff", weight: 2.5 }}
+        />
+      )}
       {pins?.map(pin => (
         <Marker
           key={pin.id}

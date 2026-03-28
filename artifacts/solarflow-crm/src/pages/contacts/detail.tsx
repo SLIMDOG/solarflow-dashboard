@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useParams, Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useGetContact, useUpdateContact, useCreateAppointment } from "@workspace/api-client-react";
@@ -15,30 +15,36 @@ import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft, Edit, MapPin, Phone, Mail, Home, Zap, FileText,
-  Image as ImageIcon, Loader2, Save, CalendarPlus, Calendar, Upload, X
+  Image as ImageIcon, Loader2, Save, CalendarPlus, Calendar, Upload, X,
+  MessageSquare, CheckCircle2
 } from "lucide-react";
 import { format } from "date-fns";
 
 const DISPOSITIONS = [
-  { value: "lead_no_show",            label: "Lead No Show" },
-  { value: "lead_cancelled_door",     label: "Lead Cancelled At the Door" },
-  { value: "lead_cancelled_before",   label: "Lead Cancelled Before Appointment" },
-  { value: "pitched_no_prop",         label: "Pitched - No Prop Shown" },
-  { value: "pitched_prop",            label: "Pitched - Prop Shown" },
-  { value: "not_pitched",             label: "Not Pitched" },
-  { value: "follow_up",               label: "Follow Up" },
+  { value: "not_home",                label: "Not Home" },
+  { value: "cancelled_door",          label: "Cancelled at the Door" },
+  { value: "setter_cancelled",        label: "Setter Cancelled" },
+  { value: "not_pitched_other",       label: "Not Pitched - Other" },
+  { value: "pitched_prop_shown",      label: "Pitched - Prop Shown" },
+  { value: "pitched_prop_not_shown",  label: "Pitched - Prop Not Shown" },
+  { value: "homeowner_not_interested",label: "Homeowner Not Interested" },
+  { value: "homeowner_rescheduled",   label: "Homeowner Rescheduled" },
+  { value: "closer_missed",           label: "Closer Missed" },
 ];
 
 const DISPOSITION_COLORS: Record<string, string> = {
-  lead_no_show:          "bg-red-500/15 text-red-300 border-red-500/25",
-  lead_cancelled_door:   "bg-orange-500/15 text-orange-300 border-orange-500/25",
-  lead_cancelled_before: "bg-orange-500/15 text-orange-300 border-orange-500/25",
-  pitched_no_prop:       "bg-yellow-500/15 text-yellow-300 border-yellow-500/25",
-  pitched_prop:          "bg-blue-500/15 text-blue-300 border-blue-500/25",
-  not_pitched:           "bg-gray-500/15 text-gray-300 border-gray-500/25",
-  follow_up:             "bg-purple-500/15 text-purple-300 border-purple-500/25",
-  sale:                  "bg-green-500/15 text-green-300 border-green-500/25",
-  no_sale:               "bg-red-500/15 text-red-300 border-red-500/25",
+  not_home:                 "bg-yellow-500/15 text-yellow-300 border-yellow-500/25",
+  cancelled_door:           "bg-orange-500/15 text-orange-300 border-orange-500/25",
+  setter_cancelled:         "bg-orange-500/15 text-orange-300 border-orange-500/25",
+  not_pitched_other:        "bg-gray-500/15 text-gray-300 border-gray-500/25",
+  pitched_prop_shown:       "bg-blue-500/15 text-blue-300 border-blue-500/25",
+  pitched_prop_not_shown:   "bg-indigo-500/15 text-indigo-300 border-indigo-500/25",
+  homeowner_not_interested: "bg-red-500/15 text-red-300 border-red-500/25",
+  homeowner_rescheduled:    "bg-purple-500/15 text-purple-300 border-purple-500/25",
+  closer_missed:            "bg-rose-500/15 text-rose-300 border-rose-500/25",
+  sale:                     "bg-green-500/15 text-green-300 border-green-500/25",
+  no_sale:                  "bg-red-500/15 text-red-300 border-red-500/25",
+  follow_up:                "bg-purple-500/15 text-purple-300 border-purple-500/25",
 };
 
 const ALL_SLOTS = [
@@ -56,10 +62,42 @@ export default function ContactDetail() {
   const { id } = useParams();
   const { user } = useAuth();
   const { data: contact, isLoading } = useGetContact(Number(id));
+  const { toast } = useToast();
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isFollowUpOpen, setIsFollowUpOpen] = useState(false);
+  const [checkingIn, setCheckingIn] = useState(false);
 
   const canScheduleFollowUp = user?.role === "closer" || user?.role === "owner" || user?.role === "manager";
+
+  const handleCheckIn = async () => {
+    if (!contact) return;
+    setCheckingIn(true);
+    try {
+      const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 10000 });
+      });
+      const token = localStorage.getItem("sf_token") || "";
+      const res = await fetch(`/api/contacts/${contact.id}/check-in`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast({ title: "Check-in failed", description: data.message || data.error, variant: "destructive" });
+      } else {
+        toast({ title: "Checked in!", description: data.message || "You are at this location." });
+      }
+    } catch (err: any) {
+      if (err?.code === 1) {
+        toast({ title: "Location denied", description: "Please allow location access to check in.", variant: "destructive" });
+      } else {
+        toast({ title: "Check-in error", description: "Could not get your location.", variant: "destructive" });
+      }
+    } finally {
+      setCheckingIn(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -100,6 +138,53 @@ export default function ContactDetail() {
           >
             <CalendarPlus className="w-4 h-4 mr-2" /> Follow-Up
           </Button>
+        )}
+      </div>
+
+      {/* Quick action buttons */}
+      <div className="flex items-center gap-3 flex-wrap">
+        {contact.phone && (
+          <a href={`tel:${contact.phone}`} title="Call">
+            <Button variant="ghost" size="icon" className="w-11 h-11 rounded-full bg-green-500/10 hover:bg-green-500/20 text-green-400 border border-green-500/20">
+              <Phone className="w-5 h-5" />
+            </Button>
+          </a>
+        )}
+        {contact.phone && (
+          <a href={`sms:${contact.phone}`} title="Text">
+            <Button variant="ghost" size="icon" className="w-11 h-11 rounded-full bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/20">
+              <MessageSquare className="w-5 h-5" />
+            </Button>
+          </a>
+        )}
+        {contact.email && (
+          <a href={`mailto:${contact.email}`} title="Email">
+            <Button variant="ghost" size="icon" className="w-11 h-11 rounded-full bg-orange-500/10 hover:bg-orange-500/20 text-orange-400 border border-orange-500/20">
+              <Mail className="w-5 h-5" />
+            </Button>
+          </a>
+        )}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="w-11 h-11 rounded-full bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 border border-purple-500/20"
+          onClick={handleCheckIn}
+          disabled={checkingIn}
+          title="Check In"
+        >
+          {checkingIn ? <Loader2 className="w-5 h-5 animate-spin" /> : <CheckCircle2 className="w-5 h-5" />}
+        </Button>
+        {contact.latitude && contact.longitude && (
+          <a
+            href={`https://maps.google.com/?q=${contact.latitude},${contact.longitude}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Open in Google Maps"
+          >
+            <Button variant="ghost" size="icon" className="w-11 h-11 rounded-full bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20">
+              <MapPin className="w-5 h-5" />
+            </Button>
+          </a>
         )}
       </div>
 

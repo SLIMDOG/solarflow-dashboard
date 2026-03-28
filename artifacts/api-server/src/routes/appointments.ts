@@ -326,6 +326,25 @@ router.patch("/:id", requireAuth, async (req: AuthRequest, res) => {
       return;
     }
     await logActivity(req.user!.id, "appointment_updated", `Appointment ${id} updated`, { appointment_id: id });
+
+    if (disposition !== undefined && appt.created_by_setter_id && appt.created_by_setter_id !== req.user!.id) {
+      try {
+        const [contact] = appt.contact_id
+          ? await db.select().from(contactsTable).where(eq(contactsTable.id, appt.contact_id))
+          : [null];
+        const dispLabel = String(disposition).replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+        await notify(
+          appt.created_by_setter_id,
+          "disposition_updated",
+          "Lead Disposition Updated",
+          `Lead${contact ? ` "${contact.name}"` : ""} has been updated: ${dispLabel}`,
+          { appointment_id: id, contact_id: appt.contact_id }
+        );
+      } catch (notifyErr) {
+        console.error("[Notify] Failed to notify setter:", notifyErr);
+      }
+    }
+
     res.json(await formatAppointment(appt));
   } catch (err) {
     console.error(err);

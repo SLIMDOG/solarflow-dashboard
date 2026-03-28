@@ -3,7 +3,12 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
 export const appointmentStatusEnum = pgEnum("appointment_status", ["new", "confirmed", "completed", "canceled"]);
-export const dispositionEnum = pgEnum("disposition", ["sale", "no_sale", "follow_up", "not_home"]);
+export const dispositionEnum = pgEnum("disposition", [
+  "sale", "no_sale", "follow_up", "not_home",
+  "cancelled_door", "setter_cancelled", "not_pitched_other",
+  "pitched_prop_shown", "pitched_prop_not_shown",
+  "homeowner_not_interested", "homeowner_rescheduled", "closer_missed",
+]);
 export const appointmentTypeEnum = pgEnum("appointment_type", ["appointment", "blocked"]);
 
 export const appointmentsTable = pgTable("appointments", {
