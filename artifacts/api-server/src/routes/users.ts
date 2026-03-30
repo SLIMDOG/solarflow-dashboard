@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import { usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { requireAuth, requireRole, hashPassword, AuthRequest } from "../lib/auth.js";
+import { sendSms, smsEnabled, toE164 } from "../lib/sms.js";
 
 const router = Router();
 
@@ -99,6 +100,34 @@ router.patch("/:id", requireAuth, requireRole("manager"), async (req: AuthReques
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Internal Server Error" });
+  }
+});
+
+router.post("/test-sms", requireAuth, requireRole("manager", "owner"), async (req: AuthRequest, res) => {
+  const { phone_number } = req.body;
+  try {
+    const [me] = await db.select().from(usersTable).where(eq(usersTable.id, req.user!.id));
+    const targetPhone = phone_number || me?.phone_number;
+
+    if (!targetPhone) {
+      res.status(400).json({ success: false, message: "No phone number provided and none on file for your account. Add a phone number to your profile or enter one below." });
+      return;
+    }
+
+    const normalized = toE164(targetPhone);
+    console.log(`[SMS Test] Requested by "${me?.name}" — sending to ${normalized}`);
+
+    if (!smsEnabled()) {
+      console.log("[SMS Test] NOT SENT — Twilio not configured");
+      res.json({ success: false, configured: false, message: "Twilio is not configured. Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_PHONE_NUMBER in your environment secrets." });
+      return;
+    }
+
+    await sendSms(normalized, `SolarFlow Test SMS ✓\nYour SMS notifications are working!\n${new Date().toLocaleString()}`);
+    res.json({ success: true, configured: true, message: `Test SMS sent to ${normalized}` });
+  } catch (err: any) {
+    console.error("[SMS Test] Error:", err?.message || err);
+    res.status(500).json({ success: false, configured: true, message: err?.message || "Failed to send SMS. Check server logs for Twilio error details." });
   }
 });
 

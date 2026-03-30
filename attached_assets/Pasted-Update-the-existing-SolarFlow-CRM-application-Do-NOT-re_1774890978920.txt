@@ -1,0 +1,115 @@
+Update the existing SolarFlow CRM application. Do NOT rebuild the app. Fix the SMS notification system to ensure reliable delivery when a lead is assigned to a closer.
+
+--------------------------------------------------
+
+1. ENSURE SMS TRIGGER ON LEAD ASSIGNMENT (CRITICAL)
+
+When a new lead is created and assigned to a closer:
+
+- Immediately trigger SMS send function
+
+Ensure this happens:
+- AFTER round robin assignment completes
+- NOT just on lead creation
+
+--------------------------------------------------
+
+2. ADD LOGGING (VERY IMPORTANT)
+
+Before sending SMS, log:
+
+- Closer name
+- Phone number
+- Lead details
+
+Example log:
+“Sending SMS to +15551234567 for lead John Smith at 123 Main St”
+
+After sending:
+- Log success OR error
+
+--------------------------------------------------
+
+3. PHONE NUMBER VALIDATION + FORMAT
+
+Before sending SMS:
+
+- Ensure number is formatted to E.164:
+
+If number does NOT start with “+1”:
+→ Automatically convert:
+  5551234567 → +15551234567
+
+Remove:
+- spaces
+- dashes
+- parentheses
+
+--------------------------------------------------
+
+4. TWILIO IMPLEMENTATION (REQUIRED)
+
+Use Twilio API:
+
+- Install twilio package if not installed
+
+Environment variables required:
+- TWILIO_ACCOUNT_SID
+- TWILIO_AUTH_TOKEN
+- TWILIO_PHONE_NUMBER
+
+Send SMS:
+
+Message should include:
+- Homeowner name
+- Address
+- Date/time
+
+Example:
+“You have a new appointment:
+John Smith
+123 Main St
+Tomorrow at 2:00 PM”
+
+--------------------------------------------------
+
+5. ERROR HANDLING
+
+If SMS fails:
+
+- Log full error message
+- Do NOT crash app
+
+--------------------------------------------------
+
+6. FALLBACK DEBUG MODE
+
+If Twilio is not configured:
+
+- Log message instead:
+“SMS NOT SENT - Twilio not configured”
+
+--------------------------------------------------
+
+7. TEST FUNCTION (IMPORTANT)
+
+Create a test button in admin panel:
+
+“Send Test SMS”
+
+- Sends test message to logged-in user
+- Confirms SMS system is working independently
+
+--------------------------------------------------
+
+PRIORITY:
+
+1. Ensure trigger fires on assignment
+2. Fix phone formatting
+3. Add logging
+4. Verify Twilio config
+5. Add test SMS button
+
+--------------------------------------------------
+
+This update ensures SMS notifications are reliably triggered, properly formatted, and fully traceable through logs for debugging.

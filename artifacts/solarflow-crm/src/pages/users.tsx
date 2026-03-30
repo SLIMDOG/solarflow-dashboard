@@ -12,12 +12,13 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import {
   UserPlus, Edit2, Loader2, Copy, Check, RefreshCw, X as XIcon,
   Mail, Clock, CheckCircle2, AlertTriangle, Link, Users, Send,
-  ChevronDown, ChevronRight
+  ChevronDown, ChevronRight, Smartphone, MessageSquare
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -70,6 +71,95 @@ function CopyButton({ text }: { text: string }) {
     >
       {copied ? <><Check className="w-3.5 h-3.5 mr-1 text-green-400" /> Copied!</> : <><Copy className="w-3.5 h-3.5 mr-1" /> Copy</>}
     </Button>
+  );
+}
+
+function SmsDiagnostics() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [phone, setPhone] = useState("");
+  const [sending, setSending] = useState(false);
+  const [lastResult, setLastResult] = useState<{ success: boolean; configured: boolean; message: string } | null>(null);
+
+  const handleTestSms = async () => {
+    setSending(true);
+    setLastResult(null);
+    try {
+      const token = localStorage.getItem("sf_token") || "";
+      const res = await fetch("/api/users/test-sms", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ phone_number: phone.trim() || undefined }),
+      });
+      const data = await res.json();
+      setLastResult(data);
+      if (data.success) {
+        toast({ title: "Test SMS sent!", description: data.message });
+      } else {
+        toast({ title: "SMS not sent", description: data.message, variant: "destructive" });
+      }
+    } catch {
+      toast({ title: "Request failed", description: "Could not reach the server.", variant: "destructive" });
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <Card className="glass-panel border-white/5 rounded-2xl overflow-hidden">
+      <div className="px-6 py-4 border-b border-white/5 flex items-center gap-3">
+        <Smartphone className="w-4 h-4 text-primary" />
+        <h2 className="font-semibold text-white">SMS Diagnostics</h2>
+        <span className="ml-auto text-xs text-muted-foreground">Test notification delivery</span>
+      </div>
+      <div className="p-6 space-y-4">
+        <p className="text-sm text-muted-foreground">
+          Send a test SMS to verify Twilio is configured and phone numbers are being formatted correctly. Leave the phone field blank to send to your own number on file.
+        </p>
+        <div className="flex gap-3 items-end">
+          <div className="flex-1 space-y-1.5">
+            <Label className="text-white/80 text-xs">Phone Number <span className="text-muted-foreground">(blank = use your profile phone)</span></Label>
+            <Input
+              type="tel"
+              placeholder="+1 (555) 000-0000"
+              value={phone}
+              onChange={e => setPhone(e.target.value)}
+              className="bg-white/5 border-white/10 text-white placeholder:text-white/30 rounded-xl focus-visible:ring-primary"
+            />
+          </div>
+          <Button
+            onClick={handleTestSms}
+            disabled={sending}
+            className="bg-primary hover:bg-primary/90 text-white rounded-xl shrink-0"
+          >
+            {sending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <MessageSquare className="w-4 h-4 mr-2" />}
+            Send Test SMS
+          </Button>
+        </div>
+
+        {lastResult && (
+          <div className={`flex items-start gap-3 p-3 rounded-xl border text-sm ${
+            lastResult.success
+              ? "bg-green-500/10 border-green-500/20 text-green-300"
+              : lastResult.configured === false
+                ? "bg-yellow-500/10 border-yellow-500/20 text-yellow-300"
+                : "bg-red-500/10 border-red-500/20 text-red-300"
+          }`}>
+            {lastResult.success
+              ? <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              : <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />}
+            <p>{lastResult.message}</p>
+          </div>
+        )}
+
+        <div className="text-xs text-muted-foreground space-y-1 border-t border-white/5 pt-3">
+          <p className="font-medium text-white/50 uppercase tracking-wide mb-2">Required Environment Variables</p>
+          <p><code className="bg-white/5 px-1.5 py-0.5 rounded text-white/70">TWILIO_ACCOUNT_SID</code> — Your Twilio Account SID</p>
+          <p><code className="bg-white/5 px-1.5 py-0.5 rounded text-white/70">TWILIO_AUTH_TOKEN</code> — Your Twilio Auth Token</p>
+          <p><code className="bg-white/5 px-1.5 py-0.5 rounded text-white/70">TWILIO_PHONE_NUMBER</code> — Your Twilio phone number (E.164 format)</p>
+        </div>
+      </div>
+    </Card>
   );
 }
 
@@ -243,6 +333,8 @@ export default function UsersList() {
           )}
         </AnimatePresence>
       </Card>
+
+      <SmsDiagnostics />
 
       {isInviteOpen && (
         <InviteDialog

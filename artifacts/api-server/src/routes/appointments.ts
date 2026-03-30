@@ -200,18 +200,24 @@ router.post("/", requireAuth, async (req: AuthRequest, res) => {
         `You have a new appointment on ${date} at ${time_slot}${contact ? ` — ${contact.name}` : ""}`,
         { appointment_id: appt.id, contact_id }
       );
+      const [closer] = await db.select().from(usersTable).where(eq(usersTable.id, closerId));
+      console.log(`[SMS] Assignment — closer: "${closer?.name}" (id ${closerId}), phone: ${closer?.phone_number || "none"}, lead: "${contact?.name || "N/A"}", date: ${date} ${time_slot}`);
       if (smsEnabled()) {
         try {
-          const [closer] = await db.select().from(usersTable).where(eq(usersTable.id, closerId));
           if (closer?.phone_number) {
-            await sendSms(
-              closer.phone_number,
-              `SolarFlow: New appointment assigned — ${date} at ${time_slot}${contact ? ` with ${contact.name}` : ""}. Check the app for details.`
-            );
+            const homeowner = contact?.homeowner_name || contact?.name || "Unknown Homeowner";
+            const address = contact?.address || "Address not provided";
+            const message = `SolarFlow: New appointment!\nHomeowner: ${homeowner}\nAddress: ${address}\nDate: ${date} at ${time_slot}\nLog in to the app for full details.`;
+            console.log(`[SMS] Sending to "${closer.name}" at ${closer.phone_number}`);
+            await sendSms(closer.phone_number, message);
+          } else {
+            console.log(`[SMS] Skipped — closer "${closer?.name}" has no phone number on file`);
           }
         } catch (smsErr) {
           console.error("[SMS] Failed to send appointment notification:", smsErr);
         }
+      } else {
+        console.log("[SMS] NOT SENT — Twilio not configured (set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER)");
       }
     }
 
