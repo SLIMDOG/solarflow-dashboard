@@ -1,0 +1,95 @@
+I have already added the following environment variables in Replit Secrets:
+	•	TWILIO_ACCOUNT_SID
+	•	TWILIO_AUTH_TOKEN
+	•	TWILIO_PHONE_NUMBER
+
+However, the application is still showing:
+“[SMS] NOT SENT — Twilio not configured”
+
+And SMS messages are not being sent.
+
+⸻
+
+ISSUES TO FIX:
+	1.	ENVIRONMENT VARIABLES NOT BEING DETECTED
+
+	•	Ensure the backend correctly reads environment variables using:
+process.env.TWILIO_ACCOUNT_SID
+process.env.TWILIO_AUTH_TOKEN
+process.env.TWILIO_PHONE_NUMBER
+	•	Add logging at server startup to confirm:
+	•	Whether these variables are defined (DO NOT log full values, just true/false)
+
+Example:
+console.log(“Twilio SID exists:”, !!process.env.TWILIO_ACCOUNT_SID)
+
+⸻
+
+	2.	SERVER NOT RESTARTING / RUNTIME ISSUE
+
+	•	Ensure the server properly initializes on load
+	•	Fix any issue preventing environment variables from being loaded
+	•	Add a clear startup log:
+“Server started successfully”
+“Twilio configured: YES/NO”
+
+⸻
+
+	3.	TWILIO INITIALIZATION FIX
+
+	•	Ensure Twilio client is initialized ONLY after confirming env variables exist
+	•	If missing:
+→ log: “Twilio not configured”
+	•	If present:
+→ initialize Twilio client properly
+
+⸻
+
+	4.	SMS FUNCTION DEBUGGING
+
+	•	Add detailed logging when sending SMS:
+
+Before sending:
+console.log(“Attempting to send SMS to:”, phoneNumber)
+
+After sending:
+console.log(“SMS sent successfully”)
+
+On error:
+console.error(“Twilio SMS error:”, error.message)
+
+⸻
+
+	5.	ADD TEST SMS FUNCTION (IMPORTANT)
+
+Create a test function accessible from UI:
+	•	“Send Test SMS” button
+	•	Sends message to current logged-in user
+
+This helps verify Twilio independently of lead assignment
+
+⸻
+
+	6.	VERIFY PHONE NUMBER FORMAT
+
+	•	Ensure all phone numbers are automatically converted to:
++1XXXXXXXXXX
+
+⸻
+
+	7.	ENSURE SMS TRIGGERS ON LEAD ASSIGNMENT
+
+	•	Confirm SMS function is actually called after:
+→ round robin assignment completes
+
+⸻
+
+GOAL:
+	•	Confirm environment variables are being read correctly
+	•	Confirm Twilio initializes successfully
+	•	Confirm SMS function is triggered and working
+	•	Provide clear logs so issues can be diagnosed immediately
+
+⸻
+
+DO NOT rebuild the app. Only fix configuration, runtime, and Twilio integration issues.

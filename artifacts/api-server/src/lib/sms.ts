@@ -1,9 +1,8 @@
-const TWILIO_SID = process.env.TWILIO_ACCOUNT_SID;
-const TWILIO_TOKEN = process.env.TWILIO_AUTH_TOKEN;
-const TWILIO_FROM = process.env.TWILIO_PHONE_NUMBER;
-
 export function smsEnabled(): boolean {
-  return Boolean(TWILIO_SID && TWILIO_TOKEN && TWILIO_FROM);
+  const sid = process.env.TWILIO_ACCOUNT_SID;
+  const token = process.env.TWILIO_AUTH_TOKEN;
+  const from = process.env.TWILIO_PHONE_NUMBER;
+  return Boolean(sid && token && from);
 }
 
 export function toE164(phone: string): string {
@@ -15,31 +14,36 @@ export function toE164(phone: string): string {
 }
 
 export async function sendSms(to: string, body: string): Promise<void> {
-  if (!smsEnabled()) {
-    console.log("[SMS] Disabled — Twilio env vars not set");
+  const sid = process.env.TWILIO_ACCOUNT_SID;
+  const token = process.env.TWILIO_AUTH_TOKEN;
+  const from = process.env.TWILIO_PHONE_NUMBER;
+
+  if (!sid || !token || !from) {
+    console.log("[SMS] NOT SENT — Twilio not configured (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, or TWILIO_PHONE_NUMBER missing)");
     return;
   }
 
   const normalized = toE164(to);
-  console.log(`[SMS] Sending to ${normalized}: "${body.substring(0, 60)}..."`);
+  console.log(`[SMS] Attempting to send SMS to: ${normalized}`);
 
-  const encoded = Buffer.from(`${TWILIO_SID}:${TWILIO_TOKEN}`).toString("base64");
+  const encoded = Buffer.from(`${sid}:${token}`).toString("base64");
   const res = await fetch(
-    `https://api.twilio.com/2010-04-01/Accounts/${TWILIO_SID}/Messages.json`,
+    `https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`,
     {
       method: "POST",
       headers: {
         Authorization: `Basic ${encoded}`,
         "Content-Type": "application/x-www-form-urlencoded",
       },
-      body: new URLSearchParams({ To: normalized, From: TWILIO_FROM!, Body: body }).toString(),
+      body: new URLSearchParams({ To: normalized, From: from, Body: body }).toString(),
     }
   );
+
   if (!res.ok) {
     const text = await res.text();
-    console.error(`[SMS] Twilio error ${res.status} sending to ${normalized}:`, text);
+    console.error(`[SMS] Twilio SMS error (${res.status}) sending to ${normalized}:`, text);
     throw new Error(`SMS failed: ${res.status}`);
   } else {
-    console.log(`[SMS] Sent successfully to ${normalized}`);
+    console.log(`[SMS] SMS sent successfully to ${normalized}`);
   }
 }
